@@ -1,4 +1,4 @@
-<!-- source_blob: 9816d68c789c -->
+<!-- source_blob: b53bd0256d1a -->
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/logo-dark.svg">
@@ -32,8 +32,7 @@ Ostrel ist ein leichtgewichtiges API-Framework auf Basis von [Symfony][symfony].
 - Aus deinem Code generiertes [OpenAPI 3.1][openapi]-Dokument
 - Maker-Befehle für Controller, DTOs, Filter, Handler und vollständige CRUD-APIs
 - Panel im Web Profiler
-
-Eine optionale Doctrine-Bridge ist geplant: siehe [Roadmap][roadmap].
+- Optionale Doctrine-Bridge: Filter, Sortierung und Paginierung eines `QueryBuilder`
 
 ## Ein erster Eindruck
 
@@ -69,6 +68,7 @@ final readonly class BookController
 
 - PHP 8.4.28 oder höher im 8.4-Zweig, 8.5.13 oder höher im 8.5-Zweig oder PHP 8.6
 - Symfony 8.2
+- Doctrine ORM 3.7 oder höher, nur für die Doctrine-Bridge und `ostrel:make:crud`
 
 ## Installation
 
@@ -135,6 +135,33 @@ Sobald die Datenbank angelegt ist, kannst du über `/books` auflisten, lesen, er
 | `ostrel:make:filter` | Filter einer Collection |
 | `ostrel:make:handler` | Handler einer auf einem DTO deklarierten Route |
 | `ostrel:openapi:dump` | OpenAPI-Dokument, in JSON oder YAML |
+
+### Listen mit Doctrine
+
+Mit dem DoctrineBundle übersetzen zwei Services den Filter, die Sortierung und die Seite, die der Client anfordert, in eine Abfrage:
+
+```php
+final readonly class BookFilter
+{
+    public function __construct(
+        #[FilterBy(FilterOperator::Contains)]
+        public ?string $title = null,
+        public ?int $year = null,
+    ) {
+    }
+}
+
+#[GetList('/books', sortable: ['title', 'year'], defaultSort: 'title')]
+public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): Page
+{
+    $query = $this->books->createQueryBuilder('b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginate($query, $pagination, $sort, BookView::class);
+}
+```
+
+`GET /books?title=dune&sort=-year&page=2` funktioniert dann wie erwartet. Nichts wird implizit angewendet: Die Abfrage bleibt deine, mit eigenen Joins und Bedingungen.
 
 ## Dokumentation
 

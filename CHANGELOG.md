@@ -2,7 +2,7 @@
 
 The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows [Semantic Versioning][semver]. Before 1.0, a minor version may contain breaking changes.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-10
 
 ### Added
 
@@ -40,5 +40,5 @@ First version. It requires Symfony 8.2 and PHP 8.4.28+, 8.5.13+ or 8.6.
 
 [keep-a-changelog]: https://keepachangelog.com/en/1.1.0/
 [semver]: https://semver.org/
-[Unreleased]: https://github.com/Ostrel-php/ostrel/compare/v0.1.0...main
+[0.2.0]: https://github.com/Ostrel-php/ostrel/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Ostrel-php/ostrel/releases/tag/v0.1.0

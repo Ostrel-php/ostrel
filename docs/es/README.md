@@ -1,4 +1,4 @@
-<!-- source_blob: 9816d68c789c -->
+<!-- source_blob: b53bd0256d1a -->
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/logo-dark.svg">
@@ -32,8 +32,7 @@ Ostrel es un framework de API ligero construido sobre [Symfony][symfony]. Se sit
 - Documento [OpenAPI 3.1][openapi] generado a partir de tu código
 - Comandos maker para controladores, DTO, filtros, handlers y API CRUD completas
 - Panel en el Web Profiler
-
-Está previsto un bridge de Doctrine opcional: consulta la [hoja de ruta][roadmap].
+- Bridge de Doctrine opcional: filtros, ordenación y paginación de un `QueryBuilder`
 
 ## Un vistazo
 
@@ -69,6 +68,7 @@ final readonly class BookController
 
 - PHP 8.4.28 o superior en la rama 8.4, 8.5.13 o superior en la rama 8.5, o PHP 8.6
 - Symfony 8.2
+- Doctrine ORM 3.7 o superior, solo para el bridge de Doctrine y `ostrel:make:crud`
 
 ## Instalación
 
@@ -135,6 +135,33 @@ Una vez creada la base de datos, `/books` permite listar, leer, crear, reemplaza
 | `ostrel:make:filter` | Filtro de una colección |
 | `ostrel:make:handler` | Handler de una ruta declarada en un DTO |
 | `ostrel:openapi:dump` | Documento OpenAPI, en JSON o YAML |
+
+### Listas con Doctrine
+
+Con DoctrineBundle, dos servicios convierten en una consulta el filtro, el orden y la página que pide el cliente:
+
+```php
+final readonly class BookFilter
+{
+    public function __construct(
+        #[FilterBy(FilterOperator::Contains)]
+        public ?string $title = null,
+        public ?int $year = null,
+    ) {
+    }
+}
+
+#[GetList('/books', sortable: ['title', 'year'], defaultSort: 'title')]
+public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): Page
+{
+    $query = $this->books->createQueryBuilder('b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginate($query, $pagination, $sort, BookView::class);
+}
+```
+
+`GET /books?title=dune&sort=-year&page=2` funciona entonces como se espera. Nada se aplica de forma implícita: la consulta sigue siendo tuya, con sus propios joins y condiciones.
 
 ## Documentación
 

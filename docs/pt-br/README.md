@@ -1,4 +1,4 @@
-<!-- source_blob: 9816d68c789c -->
+<!-- source_blob: b53bd0256d1a -->
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/logo-dark.svg">
@@ -32,8 +32,7 @@ Ostrel é um framework de API leve construído sobre o [Symfony][symfony]. Ele f
 - Documento [OpenAPI 3.1][openapi] gerado a partir do seu código
 - Comandos maker para controllers, DTOs, filtros, handlers e APIs CRUD completas
 - Painel no Web Profiler
-
-Um bridge Doctrine opcional está previsto: veja o [roadmap][roadmap].
+- Bridge Doctrine opcional: filtros, ordenação e paginação de um `QueryBuilder`
 
 ## Uma prévia
 
@@ -69,6 +68,7 @@ final readonly class BookController
 
 - PHP 8.4.28 ou superior no ramo 8.4, 8.5.13 ou superior no ramo 8.5, ou PHP 8.6
 - Symfony 8.2
+- Doctrine ORM 3.7 ou superior, apenas para o bridge Doctrine e o `ostrel:make:crud`
 
 ## Instalação
 
@@ -135,6 +135,33 @@ Depois de criar o banco de dados, `/books` permite listar, ler, criar, substitui
 | `ostrel:make:filter` | Filtro de uma coleção |
 | `ostrel:make:handler` | Handler de uma rota declarada em um DTO |
 | `ostrel:openapi:dump` | Documento OpenAPI, em JSON ou YAML |
+
+### Listas com Doctrine
+
+Com o DoctrineBundle, dois serviços transformam em uma consulta o filtro, a ordenação e a página pedidos pelo cliente:
+
+```php
+final readonly class BookFilter
+{
+    public function __construct(
+        #[FilterBy(FilterOperator::Contains)]
+        public ?string $title = null,
+        public ?int $year = null,
+    ) {
+    }
+}
+
+#[GetList('/books', sortable: ['title', 'year'], defaultSort: 'title')]
+public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): Page
+{
+    $query = $this->books->createQueryBuilder('b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginate($query, $pagination, $sort, BookView::class);
+}
+```
+
+`GET /books?title=dune&sort=-year&page=2` funciona então como esperado. Nada é aplicado implicitamente: a consulta continua sendo sua, com seus próprios joins e condições.
 
 ## Documentação
 

@@ -60,7 +60,7 @@
 - [x] Doctrine bridge: `QueryFilter` and `#[FilterBy]`
 - [x] Doctrine bridge: out of range identifiers, OpenAPI description of entity arguments, entity guard on every mapping
 - [x] `ostrel:make:crud` based on the bridge
-- [ ] Release 0.2.0
+- [x] Release 0.2.0
 
 ## Phase 5: Documentation
 

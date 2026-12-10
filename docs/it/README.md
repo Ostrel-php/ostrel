@@ -1,4 +1,4 @@
-<!-- source_blob: 9816d68c789c -->
+<!-- source_blob: b53bd0256d1a -->
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/logo-dark.svg">
@@ -32,8 +32,7 @@ Ostrel è un framework per API leggero basato su [Symfony][symfony]. Si colloca 
 - Documento [OpenAPI 3.1][openapi] generato dal tuo codice
 - Comandi maker per controller, DTO, filtri, handler e API CRUD complete
 - Pannello nel Web Profiler
-
-È previsto un bridge Doctrine opzionale: consulta la [roadmap][roadmap].
+- Bridge Doctrine opzionale: filtri, ordinamento e paginazione di un `QueryBuilder`
 
 ## Uno sguardo
 
@@ -69,6 +68,7 @@ final readonly class BookController
 
 - PHP 8.4.28 o superiore sul ramo 8.4, 8.5.13 o superiore sul ramo 8.5, oppure PHP 8.6
 - Symfony 8.2
+- Doctrine ORM 3.7 o superiore, solo per il bridge Doctrine e `ostrel:make:crud`
 
 ## Installazione
 
@@ -135,6 +135,33 @@ Una volta creato il database, `/books` permette di elencare, leggere, creare, so
 | `ostrel:make:filter` | Filtro di una collezione |
 | `ostrel:make:handler` | Handler di una rotta dichiarata su un DTO |
 | `ostrel:openapi:dump` | Documento OpenAPI, in JSON o YAML |
+
+### Liste con Doctrine
+
+Con DoctrineBundle, due servizi trasformano in una query il filtro, l'ordinamento e la pagina richiesti dal client:
+
+```php
+final readonly class BookFilter
+{
+    public function __construct(
+        #[FilterBy(FilterOperator::Contains)]
+        public ?string $title = null,
+        public ?int $year = null,
+    ) {
+    }
+}
+
+#[GetList('/books', sortable: ['title', 'year'], defaultSort: 'title')]
+public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): Page
+{
+    $query = $this->books->createQueryBuilder('b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginate($query, $pagination, $sort, BookView::class);
+}
+```
+
+`GET /books?title=dune&sort=-year&page=2` funziona quindi come previsto. Nulla viene applicato implicitamente: la query resta tua, con le proprie join e condizioni.
 
 ## Documentazione
 

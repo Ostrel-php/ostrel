@@ -31,8 +31,7 @@ Ostrel is a lightweight API framework built on [Symfony][symfony]. It sits betwe
 - [OpenAPI 3.1][openapi] document generated from your code
 - Maker commands for controllers, DTOs, filters, handlers and complete CRUD APIs
 - Web Profiler panel
-
-An optional Doctrine bridge is planned: see the [roadmap][roadmap].
+- Optional Doctrine bridge: filters, sorting and pagination of a `QueryBuilder`
 
 ## A glimpse
 
@@ -68,6 +67,7 @@ final readonly class BookController
 
 - PHP 8.4.28 or higher on the 8.4 branch, 8.5.13 or higher on the 8.5 branch, or PHP 8.6
 - Symfony 8.2
+- Doctrine ORM 3.7 or higher, only for the Doctrine bridge and `ostrel:make:crud`
 
 ## Installation
 
@@ -134,6 +134,33 @@ Once the database is created, `/books` supports listing, reading, creating, repl
 | `ostrel:make:filter` | Filter of a collection |
 | `ostrel:make:handler` | Handler of a route declared on a DTO |
 | `ostrel:openapi:dump` | OpenAPI document, in JSON or YAML |
+
+### Doctrine lists
+
+With DoctrineBundle, two services turn the filter, the sort and the page asked by the client into a query:
+
+```php
+final readonly class BookFilter
+{
+    public function __construct(
+        #[FilterBy(FilterOperator::Contains)]
+        public ?string $title = null,
+        public ?int $year = null,
+    ) {
+    }
+}
+
+#[GetList('/books', sortable: ['title', 'year'], defaultSort: 'title')]
+public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): Page
+{
+    $query = $this->books->createQueryBuilder('b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginate($query, $pagination, $sort, BookView::class);
+}
+```
+
+`GET /books?title=dune&sort=-year&page=2` then works as expected. Nothing is applied implicitly: the query stays yours, and can have its own joins and conditions.
 
 ## Documentation
 

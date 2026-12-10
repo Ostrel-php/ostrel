@@ -1,4 +1,4 @@
-<!-- source_blob: 9816d68c789c -->
+<!-- source_blob: b53bd0256d1a -->
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/logo-dark.svg">
@@ -32,8 +32,7 @@ Ostrel est un framework d'API léger construit sur [Symfony][symfony]. Il se sit
 - Document [OpenAPI 3.1][openapi] généré à partir de votre code
 - Commandes maker pour les controllers, les DTO, les filtres, les handlers et des API CRUD complètes
 - Panneau dans le Web Profiler
-
-Un bridge Doctrine optionnel est prévu : voir la [roadmap][roadmap].
+- Bridge Doctrine optionnel : filtres, tri et pagination d'un `QueryBuilder`
 
 ## Un aperçu
 
@@ -69,6 +68,7 @@ final readonly class BookController
 
 - PHP 8.4.28 ou supérieur sur la branche 8.4, 8.5.13 ou supérieur sur la branche 8.5, ou PHP 8.6
 - Symfony 8.2
+- Doctrine ORM 3.7 ou supérieur, uniquement pour le bridge Doctrine et `ostrel:make:crud`
 
 ## Installation
 
@@ -135,6 +135,33 @@ Une fois la base de données créée, `/books` permet de lister, lire, créer, r
 | `ostrel:make:filter` | Filtre d'une collection |
 | `ostrel:make:handler` | Handler d'une route déclarée sur un DTO |
 | `ostrel:openapi:dump` | Document OpenAPI, en JSON ou en YAML |
+
+### Listes Doctrine
+
+Avec DoctrineBundle, deux services traduisent en requête le filtre, le tri et la page demandés par le client :
+
+```php
+final readonly class BookFilter
+{
+    public function __construct(
+        #[FilterBy(FilterOperator::Contains)]
+        public ?string $title = null,
+        public ?int $year = null,
+    ) {
+    }
+}
+
+#[GetList('/books', sortable: ['title', 'year'], defaultSort: 'title')]
+public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): Page
+{
+    $query = $this->books->createQueryBuilder('b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginate($query, $pagination, $sort, BookView::class);
+}
+```
+
+`GET /books?title=dune&sort=-year&page=2` fonctionne alors comme attendu. Rien n'est appliqué implicitement : la requête reste la vôtre, avec ses propres jointures et conditions.
 
 ## Documentation
 
