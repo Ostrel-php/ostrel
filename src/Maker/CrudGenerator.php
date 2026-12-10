@@ -11,9 +11,6 @@ declare(strict_types=1);
 namespace Ostrel\Maker;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
-use Doctrine\ORM\Tools\Pagination\Window;
-use Doctrine\ORM\Tools\Pagination\WindowPage;
 use Ostrel\Attribute\Delete;
 use Ostrel\Attribute\Get;
 use Ostrel\Attribute\GetList;
@@ -21,6 +18,8 @@ use Ostrel\Attribute\MapFilter;
 use Ostrel\Attribute\Patch;
 use Ostrel\Attribute\Post;
 use Ostrel\Attribute\Put;
+use Ostrel\Bridge\Doctrine\QueryFilter;
+use Ostrel\Bridge\Doctrine\QueryPaginator;
 use Ostrel\Pagination\Page;
 use Ostrel\Pagination\Pagination;
 use Ostrel\Sorting\Sort;
@@ -72,7 +71,12 @@ final readonly class CrudGenerator
         // Only the services used
         $code = implode('', array_column($methods, 'body'));
         $services = [];
-        foreach (['entityManager' => EntityManagerInterface::class, 'objectMapper' => ObjectMapperInterface::class] as $name => $service) {
+        foreach ([
+            'entityManager' => EntityManagerInterface::class,
+            'objectMapper' => ObjectMapperInterface::class,
+            'queryFilter' => QueryFilter::class,
+            'queryPaginator' => QueryPaginator::class,
+        ] as $name => $service) {
             if (str_contains($code, '$this->'.$name.'->')) {
                 $services[$name] = $imports->add($service);
             }
@@ -166,51 +170,19 @@ final readonly class CrudGenerator
     {
         $page = $imports->add(Page::class);
         $parameters = \sprintf('%s $pagination, %s $sort, #[%s] ', $imports->add(Pagination::class), $imports->add(Sort::class), $imports->add(MapFilter::class));
-        $paginator = $imports->add(OffsetPaginator::class);
-        $window = $imports->add(Window::class);
-        $windowPage = $imports->add(WindowPage::class);
         $filter = $imports->add($resource->dtos[CrudOperation::List->value]);
         $view = $imports->add($resource->view);
         $entity = self::entity($resource, $imports);
-        $variable = '$'.$resource->variable();
-
-        $conditions = '';
-        foreach ($resource->filterFields as $field) {
-            $type = isset($resource->filterTypes[$field->name]) ? ', '.var_export($resource->filterTypes[$field->name], true) : '';
-            $conditions .= <<<PHP
-                if (null !== \$filter->{$field->name}) {
-                    \$query->andWhere('e.{$field->name} = :{$field->name}')->setParameter('{$field->name}', \$filter->{$field->name}{$type});
-                }
-
-                PHP;
-        }
 
         return [
             'doc' => \sprintf('@return %s<%s>', $page, $view),
             'parameters' => \sprintf('%s%s $filter = new %2$s()', $parameters, $filter),
             'return' => $page,
             'body' => <<<PHP
-                \$query = \$this->entityManager->createQueryBuilder()
-                    ->select('e')
-                    ->from({$entity}::class, 'e');
+                \$query = \$this->entityManager->createQueryBuilder()->select('e')->from({$entity}::class, 'e');
+                \$this->queryFilter->apply(\$query, \$filter);
 
-                {$conditions}
-                foreach (\$sort as \$field) {
-                    \$query->addOrderBy('e.'.\$field->field, \$field->direction);
-                }
-                if (null === \$sort->direction('{$resource->identifier}')) {
-                    // Keeps the same order from one page to the next
-                    \$query->addOrderBy('e.{$resource->identifier}');
-                }
-
-                /** @var {$windowPage}<{$entity}> \$result */
-                \$result = (new {$paginator}(fetchJoinCollection: false))->paginate(\$query, new {$window}(\$pagination->offset(), \$pagination->limit()));
-
-                return new {$page}(
-                    array_map(fn ({$entity} {$variable}): {$view} => \$this->objectMapper->map({$variable}, {$view}::class), \$result->getItems()),
-                    \$pagination,
-                    \$result->getTotalCount(),
-                );
+                return \$this->queryPaginator->paginate(\$query, \$pagination, \$sort, {$view}::class);
                 PHP,
         ];
     }

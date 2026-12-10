@@ -12,7 +12,8 @@ The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows 
 ### Changed
 
 - `Page` is covariant for static analysis: a `Page<BookView>` is accepted as a `Page<object>`. `Page::getIterator()` is typed `\Iterator` instead of `\ArrayIterator`.
-- `ostrel:make:crud` generates code for `OffsetPaginator` and `\SortDirection`, instead of Doctrine APIs deprecated since ORM 3.7. Doctrine ORM 3.7 is now the minimum version.
+- `ostrel:make:crud` generates a much shorter list, based on the Doctrine bridge. It no longer uses Doctrine APIs deprecated since ORM 3.7.
+- Doctrine ORM 3.7 is now the minimum version.
 
 ### Fixed
 

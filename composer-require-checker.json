@@ -15,7 +15,6 @@
         "Doctrine\\ORM\\QueryBuilder",
         "Doctrine\\ORM\\Tools\\Pagination\\OffsetPaginator",
         "Doctrine\\ORM\\Tools\\Pagination\\Window",
-        "Doctrine\\ORM\\Tools\\Pagination\\WindowPage",
         "Doctrine\\Persistence\\ManagerRegistry",
         "Doctrine\\Persistence\\Mapping\\ClassMetadata",
         "Monolog\\LogRecord",

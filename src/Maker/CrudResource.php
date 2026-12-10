@@ -19,22 +19,18 @@ final readonly class CrudResource
 {
     /**
      * @param class-string                           $entity
-     * @param string                                 $path         Path of the collection
-     * @param string                                 $identifier   Name of the identifier of the entity
-     * @param string                                 $requirement  Requirement of the identifier in the path, such as "<\d+>"
-     * @param non-empty-list<Field>                  $filterFields
-     * @param array<string, string>                  $filterTypes  Doctrine types to give to the query, by field
+     * @param string                                 $path        Path of the collection
+     * @param string                                 $identifier  Name of the identifier of the entity
+     * @param string                                 $requirement Requirement of the identifier in the path, such as "<\d+>"
      * @param non-empty-list<string>                 $sortable
-     * @param array<value-of<CrudOperation>, string> $dtos         Full names of the input DTOs and of the filter, by operation
-     * @param string                                 $view         Full name of the output DTO
+     * @param array<value-of<CrudOperation>, string> $dtos        Full names of the input DTOs and of the filter, by operation
+     * @param string                                 $view        Full name of the output DTO
      */
     public function __construct(
         public string $entity,
         public string $path,
         public string $identifier,
         public string $requirement,
-        public array $filterFields,
-        public array $filterTypes,
         public array $sortable,
         public array $dtos,
         public string $view,
@@ -49,7 +45,7 @@ final readonly class CrudResource
         $name = lcfirst((new \ReflectionClass($this->entity))->getShortName());
 
         // Variables of the generated methods
-        return \in_array($name, ['this', 'input', 'filter', 'sort', 'field', 'pagination', 'query', 'result'], true) ? $name.'Entity' : $name;
+        return \in_array($name, ['this', 'input', 'filter', 'sort', 'pagination', 'query'], true) ? $name.'Entity' : $name;
     }
 
     /**

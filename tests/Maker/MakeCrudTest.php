@@ -91,6 +91,7 @@ final class MakeCrudTest extends MakerTestCase
         self::assertSame(['Hyperion'], $this->titles('/books?title=Hyperion&genre=novel'));
         self::assertSame([], $this->titles('/books?title=Unknown'));
         self::assertSame(400, $this->call('GET', '/books?sort=tags')[0]);
+        self::assertSame([], $this->titles('/books?views=99999999999'));
 
         // Partial update
         self::assertEquals([200, ['id' => 1, 'subtitle' => null] + $dune + ['views' => 0]], $this->call('PATCH', '/books/1', ['subtitle' => null]));
@@ -192,6 +193,53 @@ final class MakeCrudTest extends MakerTestCase
                 {
                     $this->entityManager->remove($book);
                     $this->entityManager->flush();
+                }
+            }
+
+            PHP);
+    }
+
+    public function testGeneratedListHandler(): void
+    {
+        $this->writeEntity();
+        $this->make('ostrel:make:crud', ['entity' => 'Book', '--style' => 'dto']);
+
+        $this->assertGenerated('src/Handler/Book/ListBookHandler.php', <<<'PHP'
+            <?php
+
+            declare(strict_types=1);
+
+            namespace App\Handler\Book;
+
+            use App\Dto\Book\BookView;
+            use App\Entity\Book;
+            use App\Filter\BookFilter;
+            use Doctrine\ORM\EntityManagerInterface;
+            use Ostrel\Attribute\MapFilter;
+            use Ostrel\Bridge\Doctrine\QueryFilter;
+            use Ostrel\Bridge\Doctrine\QueryPaginator;
+            use Ostrel\Pagination\Page;
+            use Ostrel\Pagination\Pagination;
+            use Ostrel\Sorting\Sort;
+
+            final readonly class ListBookHandler
+            {
+                public function __construct(
+                    private EntityManagerInterface $entityManager,
+                    private QueryFilter $queryFilter,
+                    private QueryPaginator $queryPaginator,
+                ) {
+                }
+
+                /**
+                 * @return Page<BookView>
+                 */
+                public function __invoke(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): Page
+                {
+                    $query = $this->entityManager->createQueryBuilder()->select('e')->from(Book::class, 'e');
+                    $this->queryFilter->apply($query, $filter);
+
+                    return $this->queryPaginator->paginate($query, $pagination, $sort, BookView::class);
                 }
             }
 

@@ -165,15 +165,6 @@ final class MakeCrud extends AbstractMaker
             throw new InvalidArgumentException(\sprintf('The entity "%s" must have a single identifier, which is not an association.', $entity));
         }
 
-        $filterTypes = [];
-        foreach ($filterFields as $field) {
-            // Symfony UIDs are not always stored as strings
-            $type = $metadata->getTypeOfField($field->name);
-            if (null !== $type && is_a($field->type, 'Symfony\Component\Uid\AbstractUid', true)) {
-                $filterTypes[$field->name] = $type;
-            }
-        }
-
         $shortName = Str::getShortClassName($entity);
         $dto = \sprintf('%s\Dto\%s\\', $rootNamespace, $relativeName);
 
@@ -182,8 +173,6 @@ final class MakeCrud extends AbstractMaker
             $path,
             $identifier,
             \in_array($metadata->getTypeOfField($identifier), ['integer', 'smallint', 'bigint'], true) ? '<\d+>' : '',
-            $filterFields,
-            $filterTypes,
             array_values(array_unique([$identifier, ...array_map(static fn (Field $field): string => $field->name, $filterFields)])),
             [
                 CrudOperation::List->value => \sprintf('%s\Filter\%sFilter', $rootNamespace, $relativeName),

@@ -80,10 +80,10 @@ Only the attribute and the imports are added to the DTO: the rest of the file ke
 - `controller`, the default: one controller with a method per operation;
 - `dto`: routes declared on the input DTOs, with a handler per route. Read and delete have no input DTO: they stay on a controller.
 
-The generated code uses Doctrine directly (`EntityManagerInterface`, `QueryBuilder`). It does not wait for the Doctrine bridge ([roadmap](../roadmap.md), Phase 4), and the developer changes it freely. Only this command requires Doctrine.
+The generated code uses Doctrine (`EntityManagerInterface`, `QueryBuilder`), and the Doctrine bridge for the list ([ADR 0019](0019-doctrine-bridge.md)). The developer changes it freely. Only this command requires Doctrine.
 
 - The entity is loaded by Symfony from the path (`/{id:book<\d+>}`), and ObjectMapper copies the values between the entity and the DTOs.
-- The list filters on equality, and sorts on every column except JSON ones. The identifier always ends the sort, so that pages do not overlap.
+- The list filters on equality, which the developer changes with `#[FilterBy]`, and sorts on every column except JSON ones. The identifier always ends the sort, so that pages do not overlap.
 - Replacement and partial update share the properties that can be changed on an existing entity. Creation also has those only given to the constructor.
 - The output DTO holds every readable property: the developer removes those that must not be exposed. No access control is generated.
 - Nothing is written when one of the files exists.
