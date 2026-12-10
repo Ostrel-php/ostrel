@@ -13,6 +13,7 @@ namespace Ostrel;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Monolog\LogRecord;
 use Ostrel\Attribute\HttpMethodRoute;
+use Ostrel\Bridge\Doctrine\ArgumentResolver\EntityValueResolver;
 use Ostrel\Bridge\Doctrine\QueryFilter;
 use Ostrel\Bridge\Doctrine\QueryPaginator;
 use Ostrel\DependencyInjection\Compiler\DataCollectorPass;
@@ -49,6 +50,7 @@ use Ostrel\Profiler\OstrelDataCollector;
 use Ostrel\Routing\DtoRouteLoader;
 use Ostrel\Sorting\ArgumentResolver\SortValueResolver;
 use Ostrel\Sorting\EventListener\UnsortableRouteListener;
+use Ostrel\View\EntityDetector;
 use Ostrel\View\EventListener\FormatNegotiationListener;
 use Ostrel\View\EventListener\ViewListener;
 use Ostrel\View\FormatNegotiator;
@@ -57,6 +59,7 @@ use Symfony\Bundle\MakerBundle\MakerBundle;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
@@ -265,8 +268,12 @@ final class OstrelBundle extends AbstractBundle
         $services->set('ostrel.pagination.collection_representation', CollectionRepresentation::class)
             ->args([service('ostrel.pagination.settings'), service('object_mapper')]);
 
+        $services->set('ostrel.view.entity_detector', EntityDetector::class)
+            ->args([service('doctrine')->nullOnInvalid()]);
+
         // Before the built-in normalizers
         $services->set('ostrel.view.entity_guard_normalizer', EntityGuardNormalizer::class)
+            ->args([service('ostrel.view.entity_detector')])
             ->tag('serializer.normalizer', ['priority' => 1000]);
 
         if ($config['errors']['enabled']) {
@@ -369,7 +376,8 @@ final class OstrelBundle extends AbstractBundle
                 tagged_iterator(OpenApiProcessorInterface::TAG),
                 [],
                 $config['errors']['enabled'],
-            ]);
+            ])
+            ->arg('$entities', service('ostrel.view.entity_detector'));
 
         $services->set('ostrel.openapi.document', OpenApiDocument::class)
             ->args([
@@ -405,6 +413,11 @@ final class OstrelBundle extends AbstractBundle
 
         $services->set('ostrel.doctrine.query_filter', QueryFilter::class)
             ->alias(QueryFilter::class, 'ostrel.doctrine.query_filter');
+
+        // Ignored when the application only uses DBAL
+        $services->set('ostrel.doctrine.entity_value_resolver', EntityValueResolver::class)
+            ->decorate('doctrine.orm.entity_value_resolver', null, 0, ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+            ->args([service('.inner')]);
     }
 
     private function loadMaker(ContainerConfigurator $configurator): void

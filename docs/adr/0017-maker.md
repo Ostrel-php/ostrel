@@ -98,6 +98,5 @@ Each command runs in a temporary application. The generated code must pass PHPSt
 - Generated code does not follow later versions of Ostrel: it belongs to the application.
 - Associations between entities are not generated at first: the command lists the properties it skipped.
 - Entities with a composite identifier, or identified by an association, are refused.
-- With PostgreSQL, an integer identifier larger than its column gives a `500`: Symfony does not handle this Doctrine error when it loads the entity.
 
 [maker-bundle]: https://symfony.com/bundles/SymfonyMakerBundle/current/index.html

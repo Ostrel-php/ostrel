@@ -13,7 +13,7 @@ namespace Ostrel\Tests\Worker;
 use Ostrel\Error\ProblemSource;
 use Ostrel\Error\Serializer\ProblemNormalizer;
 use Ostrel\Tests\Fixtures\TestKernel;
-use Ostrel\View\Serializer\EntityGuardNormalizer;
+use Ostrel\View\EntityDetector;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
@@ -27,13 +27,13 @@ final class StatelessServicesTest extends TestCase
      */
     private const array STATIC_CACHES = [
         ProblemSource::class.'::$attributes' => 'the #[Problem] attribute of each exception class',
-        EntityGuardNormalizer::class.'::$entities' => 'whether each class is a Doctrine entity',
     ];
 
     /**
-     * Writable properties of services not reset between requests, each set once when the service is built.
+     * Writable properties of services not reset between requests: set once when the service is built, or caching data derived from the code.
      */
     private const array SET_ONCE = [
+        EntityDetector::class.'::$entities' => 'whether each class is a Doctrine entity',
         ProblemNormalizer::class.'::$serializer' => 'set by the Serializer when it is built',
     ];
 

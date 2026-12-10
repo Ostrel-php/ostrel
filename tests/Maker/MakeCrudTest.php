@@ -82,6 +82,7 @@ final class MakeCrudTest extends MakerTestCase
         self::assertEquals([200, ['id' => 1] + $dune + ['views' => 0]], $this->call('GET', '/books/1'));
         self::assertSame(404, $this->call('GET', '/books/99')[0]);
         self::assertSame(404, $this->call('GET', '/books/dune')[0]);
+        self::assertSame(404, $this->call('GET', '/books/99999999999999999999')[0]);
 
         // List
         self::assertSame(['Dune', 'Hyperion', 'Ubik'], $this->titles('/books'));

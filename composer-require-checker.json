@@ -1,12 +1,14 @@
 {
     "symbol-whitelist": [
         "Doctrine\\Bundle\\DoctrineBundle\\DoctrineBundle",
+        "Doctrine\\DBAL\\Exception\\DriverException",
         "Doctrine\\DBAL\\Platforms\\AbstractPlatform",
         "Doctrine\\DBAL\\Platforms\\PostgreSQLPlatform",
         "Doctrine\\DBAL\\Types\\Types",
         "Doctrine\\ORM\\EntityManagerInterface",
         "Doctrine\\ORM\\Mapping\\ClassMetadata",
         "Doctrine\\ORM\\Mapping\\Column",
+        "Doctrine\\ORM\\Mapping\\Entity",
         "Doctrine\\ORM\\Mapping\\Id",
         "Doctrine\\ORM\\Query\\Expr\\Join",
         "Doctrine\\ORM\\Query\\Expr\\OrderBy",
@@ -25,6 +27,7 @@
         "Symfony\\Bundle\\MakerBundle\\Maker\\AbstractMaker",
         "Symfony\\Bundle\\MakerBundle\\MakerBundle",
         "Symfony\\Bundle\\MakerBundle\\Str",
+        "Symfony\\Bridge\\Doctrine\\Attribute\\MapEntity",
         "Symfony\\Component\\Yaml\\Yaml"
     ],
     "php-core-extensions": [

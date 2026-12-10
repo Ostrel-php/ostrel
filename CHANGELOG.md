@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows 
 ### Added
 
 - **Doctrine bridge:** `QueryPaginator` sorts and paginates a `QueryBuilder` as asked by the client, and returns a `Page` of output DTOs. `QueryFilter` turns a filter DTO into conditions, with `#[FilterBy]` to change the operator or the field.
+- **OpenAPI:** on routes whose argument is an entity, the path variables have the type of the matching property, and the `404` response is described.
 
 ### Changed
 
@@ -15,6 +16,8 @@ The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows 
 
 ### Fixed
 
+- With PostgreSQL, a path variable that cannot identify an entity, such as a number out of range, gives a `404` problem instead of a `500`.
+- Entities mapped in XML or PHP can no longer be serialized by mistake, like those mapped with attributes.
 - A very large `page` query parameter gives a `400` problem instead of a `500`.
 
 ## [0.1.0] - 2026-12-10

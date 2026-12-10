@@ -15,6 +15,7 @@ use Ostrel\Attribute\GetList;
 use Ostrel\Attribute\HttpMethodRoute;
 use Ostrel\Error\ProblemSource;
 use Ostrel\Pagination\PaginationSettings;
+use Ostrel\View\EntityDetector;
 use Symfony\Component\Config\Resource\ResourceInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -68,6 +69,7 @@ final readonly class DocumentFactory
         private array $exceptionsMapping = [],
         private bool $problems = true,
         ?TypeResolverInterface $typeResolver = null,
+        private EntityDetector $entities = new EntityDetector(),
     ) {
         $this->typeResolver = $typeResolver ?? TypeResolver::create();
     }
@@ -154,7 +156,15 @@ final readonly class DocumentFactory
             $problems[Response::HTTP_NOT_ACCEPTABLE][] = $generic;
         }
 
-        $parameters = $this->pathParameters($route, $method, $context);
+        $entities = EntityArgument::all($route, $method, $this->entities);
+        foreach ($entities as $entity) {
+            $schemas->read($entity->class);
+            if (!$entity->nullable) {
+                $problems[Response::HTTP_NOT_FOUND][] = $generic;
+            }
+        }
+
+        $parameters = $this->pathParameters($route, $method, $entities, $context);
 
         if (null !== $payload = self::payload($method)) {
             [$parameter, $class, $mapping] = $payload;
@@ -335,9 +345,11 @@ final readonly class DocumentFactory
     }
 
     /**
+     * @param list<EntityArgument> $entities
+     *
      * @return list<array<string, mixed>>
      */
-    private function pathParameters(Route $route, \ReflectionMethod $method, OperationContext $context): array
+    private function pathParameters(Route $route, \ReflectionMethod $method, array $entities, OperationContext $context): array
     {
         $arguments = [];
         foreach ($method->getParameters() as $parameter) {
@@ -351,8 +363,13 @@ final readonly class DocumentFactory
             }
             $argument = $arguments[$variable] ?? null;
             $schema = ['type' => 'string'];
-            if (null !== $argument && $argument->hasType()) {
-                $type = $context->schemas->resolve($argument);
+            $property = null;
+            foreach ($entities as $entity) {
+                $property ??= $entity->property($variable);
+            }
+            $typed = $property ?? $argument;
+            if (null !== $typed && $typed->hasType()) {
+                $type = $context->schemas->resolve($typed);
                 $resolved = $context->schemas->forType($type instanceof NullableType ? $type->getWrappedType() : $type);
                 $schema = \is_array($resolved) && \is_string($resolved['type'] ?? null) ? $resolved : $schema;
             }

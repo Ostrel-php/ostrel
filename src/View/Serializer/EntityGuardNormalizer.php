@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace Ostrel\View\Serializer;
 
+use Ostrel\View\EntityDetector;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
@@ -19,18 +20,14 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  * Ostrel view layer. Registered before the other normalizers, it also
  * catches entities nested in DTOs.
  */
-final class EntityGuardNormalizer implements NormalizerInterface
+final readonly class EntityGuardNormalizer implements NormalizerInterface
 {
     public const string CONTEXT_KEY = 'ostrel_entity_guard';
 
-    private const string ENTITY_ATTRIBUTE = 'Doctrine\ORM\Mapping\Entity';
-
-    /**
-     * Only holds what the code declares, so it is safe across requests in worker mode.
-     *
-     * @var array<class-string, bool>
-     */
-    private static array $entities = [];
+    public function __construct(
+        private EntityDetector $entities,
+    ) {
+    }
 
     public function normalize(mixed $data, ?string $format = null, array $context = []): never
     {
@@ -42,31 +39,12 @@ final class EntityGuardNormalizer implements NormalizerInterface
      */
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
-        return true === ($context[self::CONTEXT_KEY] ?? false) && \is_object($data) && self::isEntity($data::class);
+        return true === ($context[self::CONTEXT_KEY] ?? false) && \is_object($data) && $this->entities->isEntity($data::class);
     }
 
     public function getSupportedTypes(?string $format): array
     {
         // Depends on the context: not cacheable
         return ['object' => false];
-    }
-
-    /**
-     * @param class-string $class
-     */
-    private static function isEntity(string $class): bool
-    {
-        if (isset(self::$entities[$class])) {
-            return self::$entities[$class];
-        }
-
-        // Doctrine proxies extend the entity class
-        for ($reflection = new \ReflectionClass($class); false !== $reflection; $reflection = $reflection->getParentClass()) {
-            if ([] !== $reflection->getAttributes(self::ENTITY_ATTRIBUTE)) {
-                return self::$entities[$class] = true;
-            }
-        }
-
-        return self::$entities[$class] = false;
     }
 }

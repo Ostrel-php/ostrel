@@ -71,7 +71,7 @@ Serializing a Doctrine entity on an Ostrel route always fails, in every environm
 
 - The guard is a normalizer registered before the others. It only acts on values serialized by the Ostrel view layer (flag in the serialization context), so other uses of the serializer in the application are not affected.
 - Since it runs during normalization, it applies after `map` and also catches entities nested in a DTO.
-- An entity is a class, or a parent class for Doctrine proxies, carrying the `Doctrine\ORM\Mapping\Entity` attribute. Entities mapped in XML are not detected; the Doctrine bridge ([roadmap](../roadmap.md), Phase 4) can rely on Doctrine metadata instead.
+- An entity is a class, or a parent class for Doctrine proxies, carrying the `Doctrine\ORM\Mapping\Entity` attribute. With DoctrineBundle, the Doctrine metadata are used too, and cover entities mapped in XML or PHP ([ADR 0019](0019-doctrine-bridge.md)).
 - Streamed responses (`stream: true`) bypass normalizers and are not guarded.
 
 ### Integration

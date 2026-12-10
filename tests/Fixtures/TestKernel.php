@@ -103,7 +103,10 @@ final class TestKernel extends Kernel
             $container->extension('doctrine', [
                 // Set by DoctrineTestCase
                 'dbal' => ['url' => '%env(OSTREL_TEST_DATABASE_URL)%', 'server_version' => '18'],
-                'orm' => ['mappings' => ['Tests' => ['type' => 'attribute', 'dir' => __DIR__.'/Doctrine', 'prefix' => 'Ostrel\Tests\Fixtures\Doctrine', 'is_bundle' => false]]],
+                'orm' => ['mappings' => [
+                    'Tests' => ['type' => 'attribute', 'dir' => __DIR__.'/Doctrine', 'prefix' => 'Ostrel\Tests\Fixtures\Doctrine', 'is_bundle' => false],
+                    'Xml' => ['type' => 'xml', 'dir' => __DIR__.'/XmlMapping', 'prefix' => 'Ostrel\Tests\Fixtures\XmlMapping', 'is_bundle' => false],
+                ]],
             ]);
             $container->services()->set(BridgeServices::class)->autowire()->public();
         }
@@ -155,6 +158,10 @@ final class TestKernel extends Kernel
         if ($this->hasProfiler()) {
             $routes->import('@WebProfilerBundle/Resources/config/routing/wdt.php')->prefix('/_wdt');
             $routes->import('@WebProfilerBundle/Resources/config/routing/profiler.php')->prefix('/_profiler');
+        }
+
+        if ('doctrine' === $this->environment) {
+            $routes->import(__DIR__.'/DoctrineController/', 'attribute');
         }
 
         // The OpenAPI tests describe their own controllers

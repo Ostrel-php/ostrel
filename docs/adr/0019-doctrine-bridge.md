@@ -100,15 +100,15 @@ The filter DTO only describes a query: `#[FilterBy]` has no effect without a cal
 public function update(Book $book, #[MapRequestPayload] UpdateBook $input): BookView
 ```
 
-- The signature says what is loaded: `Book $book` is one query by identifier, run before the method. An unknown identifier gives a `404` problem, before the payload is validated.
-- `#[MapEntity]` covers the other cases, such as a lookup by slug, or a repository method with joins to avoid one query per association.
+- The signature says what is loaded: `Book $book` is one query, run before the method, on the field named by the path: `{id:book}`, `{slug:book}`. An unknown identifier gives a `404` problem, before the payload is validated.
+- `#[MapEntity]` covers the other cases, such as several fields, or a repository method with joins to avoid one query per association.
 - An application that prefers to run the query itself types the argument `int $id`.
 - Nothing is saved implicitly: the method calls `flush()`.
 
 The bridge does not load entities. It fixes what the mechanism lacks in an API:
 
-- An integer identifier out of the range of its column gives a `404` problem, instead of the `500` caused by the database error.
-- The OpenAPI document gives the type of the identifier, read from the Doctrine metadata, and the `404` response.
+- A value that PostgreSQL refuses to compare with the column, such as an integer out of range or a malformed UUID, gives a `404` problem instead of a `500`. The Symfony resolver is decorated for Ostrel routes: only the database errors caused by the value are translated.
+- The OpenAPI document gives the type of the path variables, read from the properties of the entity, and the `404` response.
 
 ### Entity guard
 
