@@ -10,13 +10,11 @@ declare(strict_types=1);
 
 namespace Ostrel\Tests\Maker;
 
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
-use Doctrine\DBAL\Tools\DsnParser;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
 use Ostrel\Tests\Fixtures\MakerKernel;
+use Ostrel\Tests\Fixtures\TestDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
 
@@ -29,24 +27,19 @@ final class MakeCrudTest extends MakerTestCase
 
     private const array DTO_CLASSES = ['src/Dto/Book/BookView.php', 'src/Dto/Book/CreateBook.php', 'src/Dto/Book/ReplaceBook.php', 'src/Dto/Book/UpdateBook.php', 'src/Filter/BookFilter.php'];
 
-    private ?Connection $server = null;
+    private ?TestDatabase $database = null;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $url = getenv('DATABASE_URL');
-        self::assertIsString($url, 'The tests of the CRUD need a database.');
-        $this->server = DriverManager::getConnection((new DsnParser(['postgresql' => 'pdo_pgsql']))->parse($url));
-        $database = strtolower($this->namespace);
-        $this->server->executeStatement('CREATE DATABASE '.$database);
-        file_put_contents($this->directory.'/database-url', preg_replace('#/[^/?]+(\?|$)#', '/'.$database.'$1', $url));
+        $this->database = TestDatabase::create();
+        file_put_contents($this->directory.'/database-url', $this->database->url);
     }
 
     protected function tearDown(): void
     {
-        $this->server?->executeStatement(\sprintf('DROP DATABASE IF EXISTS %s WITH (FORCE)', strtolower($this->namespace)));
-        $this->server?->close();
+        $this->database?->drop();
 
         parent::tearDown();
     }

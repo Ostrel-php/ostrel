@@ -38,7 +38,8 @@ public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter
 
 `QueryPaginator::paginate()` returns a `Page`:
 
-- The query is ordered by the fields of `Sort`, on the root entity unless `sortFields` says otherwise, then by the identifier: pages do not overlap when sorted values are equal.
+- The query is ordered by the fields of `Sort`, on the root entity unless `sortFields` says otherwise, then by the identifier: pages do not overlap when sorted values are equal. An order already set on the query comes first.
+- The `QueryBuilder` given is left unchanged.
 - The items are mapped to the given class with ObjectMapper. Without a class, the page holds the entities, to be mapped with `Page::withItems()`.
 - `count: false` gives a partial pagination, without a count query.
 - The collection mode of Doctrine, which needs one more query, is only used when the query has a join.

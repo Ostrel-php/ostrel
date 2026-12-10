@@ -4,8 +4,13 @@ The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows 
 
 ## [Unreleased]
 
+### Added
+
+- **Doctrine bridge:** `QueryPaginator` sorts and paginates a `QueryBuilder` as asked by the client, and returns a `Page` of output DTOs.
+
 ### Changed
 
+- `Page` is covariant for static analysis: a `Page<BookView>` is accepted as a `Page<object>`. `Page::getIterator()` is typed `\Iterator` instead of `\ArrayIterator`.
 - `ostrel:make:crud` generates code for `OffsetPaginator` and `\SortDirection`, instead of Doctrine APIs deprecated since ORM 3.7. Doctrine ORM 3.7 is now the minimum version.
 
 ### Fixed

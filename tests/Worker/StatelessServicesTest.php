@@ -41,7 +41,10 @@ final class StatelessServicesTest extends TestCase
     {
         $checked = 0;
 
-        foreach (new TestKernel('profiler', false)->serviceDefinitions() as $id => ['class' => $class, 'reset' => $reset]) {
+        // The bridge only exists with Doctrine
+        $definitions = new TestKernel('profiler', false)->serviceDefinitions() + new TestKernel('doctrine', false)->serviceDefinitions();
+        self::assertArrayHasKey('ostrel.doctrine.query_paginator', $definitions);
+        foreach ($definitions as $id => ['class' => $class, 'reset' => $reset]) {
             if (null === $class || !str_starts_with($class, 'Ostrel\\') || str_starts_with($class, 'Ostrel\\Tests\\') || !class_exists($class)) {
                 continue;
             }

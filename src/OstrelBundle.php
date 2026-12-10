@@ -10,8 +10,10 @@ declare(strict_types=1);
 
 namespace Ostrel;
 
+use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Monolog\LogRecord;
 use Ostrel\Attribute\HttpMethodRoute;
+use Ostrel\Bridge\Doctrine\QueryPaginator;
 use Ostrel\DependencyInjection\Compiler\DataCollectorPass;
 use Ostrel\DependencyInjection\Compiler\DtoRoutePass;
 use Ostrel\DependencyInjection\Compiler\ExceptionMappingPass;
@@ -285,9 +287,13 @@ final class OstrelBundle extends AbstractBundle
             $this->loadOpenApi($config, $configurator, $container);
         }
 
-        // Optional integration (ADR 0017)
-        if (\in_array(MakerBundle::class, (array) $container->getParameter('kernel.bundles'), true)) {
+        // Optional integrations (ADR 0017, ADR 0019)
+        $bundles = (array) $container->getParameter('kernel.bundles');
+        if (\in_array(MakerBundle::class, $bundles, true)) {
             $this->loadMaker($configurator);
+        }
+        if (\in_array(DoctrineBundle::class, $bundles, true)) {
+            $this->loadDoctrine($configurator);
         }
     }
 
@@ -386,6 +392,15 @@ final class OstrelBundle extends AbstractBundle
                 ->args([service('ostrel.openapi.document'), $config['openapi']['path']])
                 ->tag('kernel.event_subscriber');
         }
+    }
+
+    private function loadDoctrine(ContainerConfigurator $configurator): void
+    {
+        $services = $configurator->services();
+
+        $services->set('ostrel.doctrine.query_paginator', QueryPaginator::class)
+            ->args([service('object_mapper')])
+            ->alias(QueryPaginator::class, 'ostrel.doctrine.query_paginator');
     }
 
     private function loadMaker(ContainerConfigurator $configurator): void

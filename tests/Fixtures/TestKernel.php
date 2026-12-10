@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace Ostrel\Tests\Fixtures;
 
+use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Ostrel\OstrelBundle;
 use Ostrel\Routing\DtoRouteLoader;
 use Ostrel\Tests\Fixtures\Error\MappedProblem;
@@ -33,6 +34,9 @@ final class TestKernel extends Kernel
     {
         yield new FrameworkBundle();
         yield new OstrelBundle();
+        if ('doctrine' === $this->environment) {
+            yield new DoctrineBundle();
+        }
         if ($this->hasProfiler()) {
             yield new TwigBundle();
             yield new WebProfilerBundle();
@@ -93,6 +97,15 @@ final class TestKernel extends Kernel
         if ($this->hasProfiler()) {
             $container->extension('framework', ['profiler' => ['collect' => true]]);
             $container->extension('web_profiler', ['toolbar' => true]);
+        }
+
+        if ('doctrine' === $this->environment) {
+            $container->extension('doctrine', [
+                // Set by DoctrineTestCase
+                'dbal' => ['url' => '%env(OSTREL_TEST_DATABASE_URL)%', 'server_version' => '18'],
+                'orm' => ['mappings' => ['Tests' => ['type' => 'attribute', 'dir' => __DIR__.'/Doctrine', 'prefix' => 'Ostrel\Tests\Fixtures\Doctrine', 'is_bundle' => false]]],
+            ]);
+            $container->services()->set(BridgeServices::class)->autowire()->public();
         }
 
         // Environments used by the view layer tests

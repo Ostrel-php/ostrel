@@ -16,7 +16,7 @@ namespace Ostrel\Pagination;
  * Without a total (partial pagination), no count query is needed: the next
  * page is assumed to exist when this one is full.
  *
- * @template T
+ * @template-covariant T
  *
  * @implements \IteratorAggregate<int, T>
  */
@@ -92,9 +92,9 @@ final readonly class Page implements \IteratorAggregate, \Countable
     }
 
     /**
-     * @return \ArrayIterator<int, T>
+     * @return \Iterator<int, T>
      */
-    public function getIterator(): \ArrayIterator
+    public function getIterator(): \Iterator
     {
         return new \ArrayIterator($this->items);
     }
