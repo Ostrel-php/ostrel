@@ -56,6 +56,11 @@ final readonly class PaginationValueResolver implements ValueResolverInterface
             $itemsPerPage = min($itemsPerPage, $this->settings->maxItemsPerPage);
         }
 
+        // The offset would not be an integer
+        if ($page > intdiv(\PHP_INT_MAX, $itemsPerPage)) {
+            throw new InvalidPaginationException(\sprintf('The query parameter "%s" is too large.', $this->settings->pageParameter));
+        }
+
         $pagination = new Pagination($page, $itemsPerPage);
         $request->attributes->set(self::PAGINATION_ATTRIBUTE, $pagination);
 

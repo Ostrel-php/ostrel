@@ -22,21 +22,28 @@ final readonly class Pagination
         if ($page < 1 || $itemsPerPage < 1) {
             throw new \InvalidArgumentException(\sprintf('The page and the page size must be positive integers, %d and %d given.', $page, $itemsPerPage));
         }
+        if ($page > intdiv(\PHP_INT_MAX, $itemsPerPage)) {
+            throw new \InvalidArgumentException(\sprintf('The page %d is too large.', $page));
+        }
     }
 
     /**
      * Number of items before the page.
+     *
+     * @return int<0, max>
      */
     public function offset(): int
     {
-        return ($this->page - 1) * $this->itemsPerPage;
+        return max(0, ($this->page - 1) * $this->itemsPerPage);
     }
 
     /**
      * Number of items of the page.
+     *
+     * @return int<1, max>
      */
     public function limit(): int
     {
-        return $this->itemsPerPage;
+        return max(1, $this->itemsPerPage);
     }
 }

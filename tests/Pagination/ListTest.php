@@ -122,6 +122,14 @@ final class ListTest extends KernelTestCase
         self::assertStringContainsString('must be a positive integer', $problem['detail']);
     }
 
+    public function testPageWhoseOffsetOverflowsIsABadRequest(): void
+    {
+        $response = self::request('/lists/books?page=9223372036854775807', catch: true);
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame('The query parameter "page" is too large.', self::json($response)['detail']);
+    }
+
     public function testPartialPaginationHasNoTotal(): void
     {
         $first = self::json(self::request('/lists/partial'));

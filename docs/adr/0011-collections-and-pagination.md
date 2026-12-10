@@ -45,7 +45,7 @@ The name `GetCollection` was rejected to avoid confusion with the operations of 
 - Page number pagination. Cursor pagination needs knowledge of the sort key and is left to a later extension, most likely with the Doctrine bridge.
 - Query parameters: `page` (from 1) and `itemsPerPage`, renamable in the configuration. They are reserved: filter DTOs must not use them.
 - Defaults: 30 items per page, at most 500, set under `ostrel.pagination` (`items_per_page`, `max_items_per_page`). The default page size can be overridden per route with the `itemsPerPage` argument; the maximum is an application-wide setting only. `max_items_per_page: false` removes the limit: only the developer can remove it, a client never can.
-- A page size above the maximum is clamped to it. A page number or a page size that is not a positive integer gives a `400` problem ([ADR 0010](0010-error-handling.md)). A page after the last one gives `200` with no items.
+- A page size above the maximum is clamped to it. A page number or a page size that is not a positive integer, or a page number too large for its offset to be an integer, gives a `400` problem ([ADR 0010](0010-error-handling.md)). A page after the last one gives `200` with no items.
 - The controller receives the pagination as an argument, `Pagination $pagination`, resolved from the query string according to the settings of the route. It exposes the page number, the page size, the offset and the limit. Asking for it on a route that is not a paginated `#[GetList]` is an error.
 
 ### The `Page` result
