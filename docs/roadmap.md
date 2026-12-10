@@ -66,6 +66,6 @@
 
 - [x] Documentation site generator: Starlight on GitHub Pages ([ADR 0020](adr/0020-documentation-site.md))
 - [x] Site configuration (six locales), link check and publication workflow
-- [ ] User documentation (English)
+- [x] User documentation (English): guides, Doctrine, tools and reference
 - [ ] CI check for outdated translations (`source_blob`)
-- [ ] Translations: fr, es, it, de, pt-BR
+- [x] Translations: fr, es, it, de, pt-BR

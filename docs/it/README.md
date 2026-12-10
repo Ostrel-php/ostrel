@@ -1,4 +1,4 @@
-<!-- source_blob: b53bd0256d1a -->
+<!-- source_blob: 10edbaa325ef -->
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/logo-dark.svg">
@@ -165,6 +165,8 @@ public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter
 
 ## Documentazione
 
+Le guide e il riferimento della configurazione sono sul [sito di documentazione][site].
+
 I documenti di progettazione sono disponibili solo in inglese.
 
 - [Architettura][architecture]
@@ -190,6 +192,7 @@ Ostrel è distribuito con licenza [Mozilla Public License 2.0][license] (MPL-2.0
 [rfc9457]: https://www.rfc-editor.org/rfc/rfc9457
 [openapi]: https://spec.openapis.org/oas/v3.1.2.html
 [flex]: https://symfony.com/doc/current/setup/flex.html
+[site]: https://ostrel-php.github.io/ostrel/
 [architecture]: ../architecture.md
 [roadmap]: ../roadmap.md
 [adr]: ../adr/

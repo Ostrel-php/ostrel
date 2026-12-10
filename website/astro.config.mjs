@@ -25,6 +25,8 @@ export default defineConfig({
             },
             favicon: '/favicon.svg',
             customCss: ['./src/styles/ostrel.css'],
+            // Asides and heading links are only applied to these pages
+            markdown: { processedDirs: ['../docs'] },
             social: [{ icon: 'github', label: 'GitHub', href: repository }],
             // The pages are in docs/, next to this project
             editLink: { baseUrl: `${repository}/edit/main/website/` },
@@ -43,6 +45,33 @@ export default defineConfig({
                     label: 'Start here',
                     translations: { fr: 'Pour commencer', es: 'Para empezar', it: 'Per iniziare', de: 'Erste Schritte', 'pt-BR': 'Comece aqui' },
                     items: ['getting-started'],
+                },
+                {
+                    label: 'Guides',
+                    translations: { fr: 'Guides', es: 'Guías', it: 'Guide', de: 'Anleitungen', 'pt-BR': 'Guias' },
+                    items: [
+                        'guides/routing',
+                        'guides/dto-routes',
+                        'guides/responses',
+                        'guides/errors',
+                        'guides/collections',
+                        'guides/partial-updates',
+                        'guides/openapi',
+                    ],
+                },
+                {
+                    label: 'Doctrine',
+                    items: ['doctrine/entities', 'doctrine/lists'],
+                },
+                {
+                    label: 'Tools',
+                    translations: { fr: 'Outils', es: 'Herramientas', it: 'Strumenti', de: 'Werkzeuge', 'pt-BR': 'Ferramentas' },
+                    items: ['tools/maker', 'tools/profiler', 'tools/runtimes'],
+                },
+                {
+                    label: 'Reference',
+                    translations: { fr: 'Référence', es: 'Referencia', it: 'Riferimento', de: 'Referenz', 'pt-BR': 'Referência' },
+                    items: ['configuration', 'reference/attributes'],
                 },
             ],
         }),

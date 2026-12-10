@@ -89,6 +89,13 @@ The generated DTOs hold every property of the entity. Remove those that clients 
 
 The code belongs to your application: change it as you wish. The reasons behind this choice are in the [design documents](architecture.md).
 
+## Next steps
+
+- [Routes and controllers](guides/routing.md): write the routes yourself.
+- [Collections](guides/collections.md): pagination, sorting and filters.
+- [Lists with the bridge](doctrine/lists.md): change the filters of the generated list.
+- [Configuration](configuration.md): every option of the bundle.
+
 [^dto]: Data Transfer Object: a plain object carrying data between HTTP and the application.
 
 [flex]: https://symfony.com/doc/current/setup/flex.html

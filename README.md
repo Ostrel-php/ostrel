@@ -164,6 +164,8 @@ public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter
 
 ## Documentation
 
+The guides and the configuration reference are on the [documentation site][site].
+
 - [Architecture][architecture]
 - [Roadmap][roadmap]
 - [Changelog][changelog]
@@ -187,6 +189,7 @@ Ostrel is released under the [Mozilla Public License 2.0][license] (MPL-2.0).
 [rfc9457]: https://www.rfc-editor.org/rfc/rfc9457
 [openapi]: https://spec.openapis.org/oas/v3.1.2.html
 [flex]: https://symfony.com/doc/current/setup/flex.html
+[site]: https://ostrel-php.github.io/ostrel/
 [architecture]: docs/architecture.md
 [roadmap]: docs/roadmap.md
 [adr]: docs/adr/

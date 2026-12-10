@@ -2,6 +2,10 @@
 title: Ostrel
 description: Lightweight and explicit API framework built on Symfony.
 template: splash
+# The title alone, instead of "Ostrel | Ostrel"
+head:
+  - tag: title
+    content: Ostrel
 hero:
   tagline: A lightweight API framework built on Symfony. Your controllers stay explicit, Ostrel provides the tooling around them.
   image:
