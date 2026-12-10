@@ -56,7 +56,11 @@
 
 ## Phase 4: Bridges
 
-- [ ] Doctrine bridge: filters and pagination on QueryBuilder
+- [ ] Doctrine bridge: `QueryPaginator` ([ADR 0019](adr/0019-doctrine-bridge.md))
+- [ ] Doctrine bridge: `QueryFilter` and `#[FilterBy]`
+- [ ] Doctrine bridge: out of range identifiers, OpenAPI description of entity arguments, entity guard on every mapping
+- [ ] `ostrel:make:crud` based on the bridge
+- [ ] Release 0.2.0
 
 ## Phase 5: Documentation
 

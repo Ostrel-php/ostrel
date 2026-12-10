@@ -101,8 +101,7 @@ Errors follow [RFC 9457][rfc9457] (Problem Details for HTTP APIs).
 ## Repository layout
 
 ```
-src/                # ostrel-php/ostrel: core and maker
-bridges/doctrine/   # optional Doctrine bridge (filters and pagination on QueryBuilder)
+src/                # ostrel-php/ostrel: core, maker and optional Doctrine bridge
 sandbox/            # Symfony application used for demos and integration tests
 tests/
 docker/             # Dockerfile and PHP configuration
@@ -140,6 +139,7 @@ Design decisions are recorded as ADRs[^adr].
 | [0016](adr/0016-web-profiler-panel.md) | Web Profiler panel |
 | [0017](adr/0017-maker.md) | Maker commands |
 | [0018](adr/0018-partial-updates.md) | Partial updates |
+| [0019](adr/0019-doctrine-bridge.md) | Doctrine bridge |
 
 [^dto]: Data Transfer Object: a plain object carrying data across a boundary, here between HTTP and the application.
 [^adr]: Architecture Decision Record: a short document capturing one design decision, its context and its consequences.
