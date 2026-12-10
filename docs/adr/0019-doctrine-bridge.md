@@ -50,7 +50,7 @@ public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter
 
 | Value | Condition |
 |---|---|
-| `null`, empty list | none |
+| `null`, empty list, empty text with `Contains` or `StartsWith` | none |
 | list | `IN` |
 | other | equality |
 
@@ -84,6 +84,9 @@ final readonly class PriceRange
 - The operators are equality, the four comparisons, `Contains` and `StartsWith`. The last two ignore case on every database, and the wildcards sent by the client are escaped.
 - The properties of a nested object apply to the field of the property holding it: `price[gte]` filters on `price`.
 - `apply: false` leaves a property to the application.
+- A property named after an association is compared with the identifier of the associated entity. A field of a join uses its alias: `a.name`.
+- A value that the column cannot hold never matches, such as an integer out of range or a null character. PostgreSQL refuses to compare them: without this rule, a client could cause a `500`.
+- JSON columns cannot be compared: they are refused, and left to the application.
 - A property that is not a field of the entity is a developer error. Every property is checked on every call, even without a value, so that the mistake shows at the first request.
 
 The filter DTO only describes a query: `#[FilterBy]` has no effect without a call to `apply()`.

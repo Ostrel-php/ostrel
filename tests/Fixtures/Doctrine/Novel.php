@@ -33,6 +33,13 @@ class Novel
         #[ORM\ManyToOne]
         public Author $author,
         int $reviews = 0,
+        #[ORM\Column]
+        public NovelGenre $genre = NovelGenre::ScienceFiction,
+        #[ORM\Column(type: 'datetime')]
+        public \DateTime $addedAt = new \DateTime('2026-01-01 00:00:00'),
+        /** @var list<string> */
+        #[ORM\Column(type: 'json')]
+        public array $tags = [],
     ) {
         $this->reviews = new ArrayCollection();
         for ($i = 1; $i <= $reviews; ++$i) {

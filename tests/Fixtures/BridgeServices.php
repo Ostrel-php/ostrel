@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace Ostrel\Tests\Fixtures;
 
+use Ostrel\Bridge\Doctrine\QueryFilter;
 use Ostrel\Bridge\Doctrine\QueryPaginator;
 
 /**
@@ -19,6 +20,7 @@ final readonly class BridgeServices
 {
     public function __construct(
         public QueryPaginator $queryPaginator,
+        public QueryFilter $queryFilter,
     ) {
     }
 }

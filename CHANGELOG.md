@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows 
 
 ### Added
 
-- **Doctrine bridge:** `QueryPaginator` sorts and paginates a `QueryBuilder` as asked by the client, and returns a `Page` of output DTOs.
+- **Doctrine bridge:** `QueryPaginator` sorts and paginates a `QueryBuilder` as asked by the client, and returns a `Page` of output DTOs. `QueryFilter` turns a filter DTO into conditions, with `#[FilterBy]` to change the operator or the field.
 
 ### Changed
 

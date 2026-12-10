@@ -1,10 +1,14 @@
 {
     "symbol-whitelist": [
         "Doctrine\\Bundle\\DoctrineBundle\\DoctrineBundle",
+        "Doctrine\\DBAL\\Platforms\\AbstractPlatform",
+        "Doctrine\\DBAL\\Platforms\\PostgreSQLPlatform",
+        "Doctrine\\DBAL\\Types\\Types",
         "Doctrine\\ORM\\EntityManagerInterface",
         "Doctrine\\ORM\\Mapping\\ClassMetadata",
         "Doctrine\\ORM\\Mapping\\Column",
         "Doctrine\\ORM\\Mapping\\Id",
+        "Doctrine\\ORM\\Query\\Expr\\Join",
         "Doctrine\\ORM\\Query\\Expr\\OrderBy",
         "Doctrine\\ORM\\QueryBuilder",
         "Doctrine\\ORM\\Tools\\Pagination\\OffsetPaginator",

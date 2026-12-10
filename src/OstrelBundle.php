@@ -13,6 +13,7 @@ namespace Ostrel;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Monolog\LogRecord;
 use Ostrel\Attribute\HttpMethodRoute;
+use Ostrel\Bridge\Doctrine\QueryFilter;
 use Ostrel\Bridge\Doctrine\QueryPaginator;
 use Ostrel\DependencyInjection\Compiler\DataCollectorPass;
 use Ostrel\DependencyInjection\Compiler\DtoRoutePass;
@@ -401,6 +402,9 @@ final class OstrelBundle extends AbstractBundle
         $services->set('ostrel.doctrine.query_paginator', QueryPaginator::class)
             ->args([service('object_mapper')])
             ->alias(QueryPaginator::class, 'ostrel.doctrine.query_paginator');
+
+        $services->set('ostrel.doctrine.query_filter', QueryFilter::class)
+            ->alias(QueryFilter::class, 'ostrel.doctrine.query_filter');
     }
 
     private function loadMaker(ContainerConfigurator $configurator): void

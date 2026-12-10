@@ -15,6 +15,7 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Ostrel\Tests\Fixtures\BridgeServices;
 use Ostrel\Tests\Fixtures\Doctrine\Author;
 use Ostrel\Tests\Fixtures\Doctrine\Novel;
+use Ostrel\Tests\Fixtures\Doctrine\NovelGenre;
 use Ostrel\Tests\Fixtures\TestDatabase;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -69,8 +70,8 @@ abstract class DoctrineTestCase extends KernelTestCase
             new Novel(1, 'Dune', 1965, $herbert, 3),
             new Novel(2, 'Foundation', 1951, $asimov, 2),
             new Novel(3, 'Dune Messiah', 1969, $herbert),
-            new Novel(4, 'The Caves of Steel', 1954, $asimov, 1),
-            new Novel(5, 'The Dosadi Experiment', 1977, $herbert, 1),
+            new Novel(4, 'The Caves of Steel', 1954, $asimov, 1, NovelGenre::Crime),
+            new Novel(5, '100% Dosadi', 1977, $herbert, 1, addedAt: new \DateTime('2026-06-01 00:00:00')),
         ] as $entity) {
             $entityManager->persist($entity);
         }
