@@ -62,11 +62,15 @@ This "root locale plus locale directories" layout is the one used natively by [V
 4. A CI check compares `source_blob` with the blob hash of the English page and reports outdated translations. It warns and does not block merges.
 5. Code samples, identifiers, attribute names and configuration keys are never translated.
 
+### Site pages
+
+The documentation site requires YAML front matter on its pages. Their `source_blob` is declared there instead of in an HTML comment ([ADR 0020](0020-documentation-site.md)).
+
 ## Consequences
 
 - Translators work on plain Markdown, without tooling lock-in.
 - Outdated translations are detected automatically instead of silently diverging.
-- The choice of documentation site generator remains open; its configuration must declare the six locales above.
+- The documentation site generator must declare the six locales above. It is chosen in [ADR 0020](0020-documentation-site.md).
 
 [^bcp47]: BCP 47 is the IETF standard for language tags, such as `fr` or `pt-BR`.
 
