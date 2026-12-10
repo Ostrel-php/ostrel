@@ -8,6 +8,7 @@
 
 declare(strict_types=1);
 
+use Doctrine\Deprecations\Deprecation;
 use Ostrel\Tests\Fixtures\MakerKernel;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -19,6 +20,17 @@ $arguments = $_SERVER['argv'];
 require $directory.'/autoload.php';
 
 $request = Request::create($uri, $method, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: (string) stream_get_contents(\STDIN));
-$response = (new MakerKernel('run', $directory, $namespace))->handle($request);
+$kernel = new MakerKernel('run', $directory, $namespace);
+$kernel->boot();
 
-echo json_encode([$response->getStatusCode(), $response->getContent()], \JSON_THROW_ON_ERROR);
+// The generated code must not rely on deprecated APIs
+$deprecations = [];
+Deprecation::enableWithTriggerError();
+set_error_handler(static function (int $type, string $message) use (&$deprecations): bool {
+    $deprecations[] = $message;
+
+    return true;
+}, \E_DEPRECATED | \E_USER_DEPRECATED);
+$response = $kernel->handle($request);
+
+echo json_encode([$response->getStatusCode(), $response->getContent(), $deprecations], \JSON_THROW_ON_ERROR);

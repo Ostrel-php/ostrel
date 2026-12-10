@@ -49,7 +49,7 @@
     },
     "conflict": {
         "doctrine/doctrine-bundle": "<3.0",
-        "doctrine/orm": "<3.0",
+        "doctrine/orm": "<3.7",
         "monolog/monolog": "<3.0",
         "symfony/maker-bundle": "<1.68",
         "symfony/twig-bundle": "<8.2",

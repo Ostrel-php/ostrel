@@ -76,9 +76,10 @@ abstract class MakerTestCase extends TestCase
         $process->mustRun();
         $result = json_decode($process->getOutput(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($result);
-        [$status, $body] = $result;
+        [$status, $body, $deprecations] = $result;
         self::assertIsInt($status);
         self::assertIsString($body);
+        self::assertSame([], $deprecations);
 
         return new Response($body, $status);
     }

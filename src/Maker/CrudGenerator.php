@@ -11,7 +11,9 @@ declare(strict_types=1);
 namespace Ostrel\Maker;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\Pagination\Paginator;
+use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
+use Doctrine\ORM\Tools\Pagination\Window;
+use Doctrine\ORM\Tools\Pagination\WindowPage;
 use Ostrel\Attribute\Delete;
 use Ostrel\Attribute\Get;
 use Ostrel\Attribute\GetList;
@@ -164,7 +166,9 @@ final readonly class CrudGenerator
     {
         $page = $imports->add(Page::class);
         $parameters = \sprintf('%s $pagination, %s $sort, #[%s] ', $imports->add(Pagination::class), $imports->add(Sort::class), $imports->add(MapFilter::class));
-        $paginator = $imports->add(Paginator::class);
+        $paginator = $imports->add(OffsetPaginator::class);
+        $window = $imports->add(Window::class);
+        $windowPage = $imports->add(WindowPage::class);
         $filter = $imports->add($resource->dtos[CrudOperation::List->value]);
         $view = $imports->add($resource->view);
         $entity = self::entity($resource, $imports);
@@ -188,26 +192,24 @@ final readonly class CrudGenerator
             'body' => <<<PHP
                 \$query = \$this->entityManager->createQueryBuilder()
                     ->select('e')
-                    ->from({$entity}::class, 'e')
-                    ->setFirstResult(\$pagination->offset())
-                    ->setMaxResults(\$pagination->limit());
+                    ->from({$entity}::class, 'e');
 
                 {$conditions}
                 foreach (\$sort as \$field) {
-                    \$query->addOrderBy('e.'.\$field->field, \SortDirection::Descending === \$field->direction ? 'DESC' : 'ASC');
+                    \$query->addOrderBy('e.'.\$field->field, \$field->direction);
                 }
                 if (null === \$sort->direction('{$resource->identifier}')) {
                     // Keeps the same order from one page to the next
                     \$query->addOrderBy('e.{$resource->identifier}');
                 }
 
-                /** @var {$paginator}<{$entity}> \$paginator */
-                \$paginator = new {$paginator}(\$query, fetchJoinCollection: false);
+                /** @var {$windowPage}<{$entity}> \$result */
+                \$result = (new {$paginator}(fetchJoinCollection: false))->paginate(\$query, new {$window}(\$pagination->offset(), \$pagination->limit()));
 
                 return new {$page}(
-                    array_map(fn ({$entity} {$variable}): {$view} => \$this->objectMapper->map({$variable}, {$view}::class), iterator_to_array(\$paginator)),
+                    array_map(fn ({$entity} {$variable}): {$view} => \$this->objectMapper->map({$variable}, {$view}::class), \$result->getItems()),
                     \$pagination,
-                    \count(\$paginator),
+                    \$result->getTotalCount(),
                 );
                 PHP,
         ];

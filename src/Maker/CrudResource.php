@@ -49,7 +49,7 @@ final readonly class CrudResource
         $name = lcfirst((new \ReflectionClass($this->entity))->getShortName());
 
         // Variables of the generated methods
-        return \in_array($name, ['this', 'input', 'filter', 'sort', 'field', 'pagination', 'query', 'paginator'], true) ? $name.'Entity' : $name;
+        return \in_array($name, ['this', 'input', 'filter', 'sort', 'field', 'pagination', 'query', 'result'], true) ? $name.'Entity' : $name;
     }
 
     /**

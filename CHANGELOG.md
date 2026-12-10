@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows 
 
 ## [Unreleased]
 
+### Changed
+
+- `ostrel:make:crud` generates code for `OffsetPaginator` and `\SortDirection`, instead of Doctrine APIs deprecated since ORM 3.7. Doctrine ORM 3.7 is now the minimum version.
+
 ### Fixed
 
 - A very large `page` query parameter gives a `400` problem instead of a `500`.
