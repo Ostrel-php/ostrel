@@ -7,6 +7,7 @@
 /recipe             export-ignore
 /sandbox            export-ignore
 /tests              export-ignore
+/website            export-ignore
 /.editorconfig      export-ignore
 /.env.dist          export-ignore
 /.gitattributes     export-ignore

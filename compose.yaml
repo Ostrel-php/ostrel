@@ -36,5 +36,19 @@ services:
     volumes:
       - database_data:/var/lib/postgresql
 
+  # Documentation site, only started by `make docs` and `make docs-build`
+  docs:
+    image: node:26-slim
+    profiles: [docs]
+    user: ${UID:-1000}:${GID:-1000}
+    working_dir: /app/website
+    volumes:
+      - ./:/app
+    environment:
+      HOME: /tmp
+      ASTRO_TELEMETRY_DISABLED: 1
+    ports:
+      - "${DOCS_PORT:-4321}:4321"
+
 volumes:
   database_data:

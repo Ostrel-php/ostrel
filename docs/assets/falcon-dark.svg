@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 3 64 58" role="img" aria-label="Ostrel">
+<title>Ostrel</title>
+<mask id="beak" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0h64v64H0z"/><path stroke="#000" stroke-width="5" stroke-linejoin="round" d="M42.5 19C53.5 18 61.5 26 60 41C56.5 35.8 51.5 34.600 46.5 36C47.5 30 46 24 42.5 19Z"/></mask>
+<circle cx="29" cy="32" r="21.5" fill="none" stroke="#eef1f8" stroke-width="9" mask="url(#beak)"/>
+<path fill="#ff8a42" d="M42.5 19C53.5 18 61.5 26 60 41C56.5 35.8 51.5 34.600 46.5 36C47.5 30 46 24 42.5 19Z"/>
+<path fill="#eef1f8" fill-rule="evenodd" d="M22.5 26.5L39.5 29.8A8.700 8.700 0 1 1 22.5 26.5ZM31.200 32.200a2 2 0 1 0 4 0a2 2 0 1 0-4 0Z"/>
+</svg>

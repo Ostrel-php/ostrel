@@ -11,6 +11,9 @@ trim_trailing_whitespace = true
 [*.{yaml,yml,neon}]
 indent_size = 2
 
+[website/package-lock.json]
+indent_size = unset
+
 [Makefile]
 indent_style = tab
 

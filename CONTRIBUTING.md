@@ -30,6 +30,7 @@ Run `make` to list every available target.
 | `sandbox/` | Symfony application consuming the framework through a Composer path repository |
 | `docker/` | Development image and server configuration |
 | `docs/` | Documentation, architecture and ADRs[^adr] |
+| `website/` | Documentation site, built from `docs/` ([ADR 0020][adr-0020]) |
 
 ## Runtime and PHP version
 
@@ -78,6 +79,8 @@ docs: describe the sandbox setup
 ## Documentation
 
 - English is the source of truth. Any change starts in English.
+- `make docs` serves the documentation site on http://localhost:4321/ostrel/, `make docs-build` builds it and checks its links.
+- Pages link to each other with relative links to `.md` files, which also work on GitHub.
 - Translations (French, Spanish, Italian, German, Brazilian Portuguese) follow the rules of [ADR 0006][adr-0006].
 - Design documents (`docs/architecture.md`, `docs/roadmap.md`, `docs/adr/`) are written in English only.
 
@@ -93,4 +96,5 @@ By contributing, you agree that your contributions are licensed under the [Mozil
 [adr-0003]: docs/adr/0003-php-version-strategy.md
 [adr-0004]: docs/adr/0004-dual-runtime.md
 [adr-0006]: docs/adr/0006-documentation-localization.md
+[adr-0020]: docs/adr/0020-documentation-site.md
 [license]: LICENSE

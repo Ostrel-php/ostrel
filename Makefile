@@ -7,7 +7,7 @@ export GID := $(shell id -g)
 DC  = docker compose
 PHP = $(DC) exec php
 
-.PHONY: help build up down sh install test lint cs cs-fix stan deps qa smoke smoke-worker recipe
+.PHONY: help build up down sh install test lint cs cs-fix stan deps qa smoke smoke-worker recipe docs docs-build
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -53,6 +53,12 @@ qa: lint cs stan deps test ## Run all quality checks
 
 recipe: ## Compile the Flex recipe into var/recipes, to publish in Ostrel-php/recipes
 	$(PHP) sh -c "rm -rf var/recipes && php recipe/compile.php var/recipes"
+
+docs: .env ## Serve the documentation site on http://localhost:4321/ostrel/
+	$(DC) run --rm --service-ports docs sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+
+docs-build: .env ## Build the documentation site and check its links
+	$(DC) run --rm docs sh -c "npm ci && npm run build"
 
 smoke: ## Check that the sandbox answers over HTTP
 	curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:$${HTTP_PORT:-8080}/health

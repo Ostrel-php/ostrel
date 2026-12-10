@@ -65,7 +65,7 @@
 ## Phase 5: Documentation
 
 - [x] Documentation site generator: Starlight on GitHub Pages ([ADR 0020](adr/0020-documentation-site.md))
-- [ ] Site configuration (six locales), link check and publication
+- [x] Site configuration (six locales), link check and publication workflow
 - [ ] User documentation (English)
 - [ ] CI check for outdated translations (`source_blob`)
 - [ ] Translations: fr, es, it, de, pt-BR

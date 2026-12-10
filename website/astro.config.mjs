@@ -1,0 +1,51 @@
+import { satteri } from '@astrojs/markdown-satteri';
+import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
+import checkLinks from './plugins/check-links.mjs';
+import markdownLinks from './plugins/markdown-links.mjs';
+
+const repository = 'https://github.com/Ostrel-php/ostrel';
+
+// See docs/adr/0020-documentation-site.md
+export default defineConfig({
+    site: 'https://ostrel-php.github.io',
+    base: '/ostrel',
+    trailingSlash: 'always',
+    markdown: {
+        processor: satteri({ hastPlugins: [markdownLinks({ repository })] }),
+    },
+    integrations: [
+        starlight({
+            title: 'Ostrel',
+            description: 'Lightweight and explicit API framework built on Symfony.',
+            logo: {
+                light: '../docs/assets/logo.svg',
+                dark: '../docs/assets/logo-dark.svg',
+                replacesTitle: true,
+            },
+            favicon: '/favicon.svg',
+            customCss: ['./src/styles/ostrel.css'],
+            social: [{ icon: 'github', label: 'GitHub', href: repository }],
+            // The pages are in docs/, next to this project
+            editLink: { baseUrl: `${repository}/edit/main/website/` },
+            defaultLocale: 'root',
+            // See docs/adr/0006-documentation-localization.md
+            locales: {
+                root: { label: 'English', lang: 'en' },
+                fr: { label: 'Français', lang: 'fr' },
+                es: { label: 'Español', lang: 'es' },
+                it: { label: 'Italiano', lang: 'it' },
+                de: { label: 'Deutsch', lang: 'de' },
+                'pt-br': { label: 'Português (Brasil)', lang: 'pt-BR' },
+            },
+            sidebar: [
+                {
+                    label: 'Start here',
+                    translations: { fr: 'Pour commencer', es: 'Para empezar', it: 'Per iniziare', de: 'Erste Schritte', 'pt-BR': 'Comece aqui' },
+                    items: ['getting-started'],
+                },
+            ],
+        }),
+        checkLinks(),
+    ],
+});
