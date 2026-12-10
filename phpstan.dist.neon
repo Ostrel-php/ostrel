@@ -1,0 +1,8 @@
+parameters:
+    level: max
+    # Analyse against the minimum supported version (see ADR 0003)
+    phpVersion: 80428
+    paths:
+        - src
+        - tests
+        - recipe

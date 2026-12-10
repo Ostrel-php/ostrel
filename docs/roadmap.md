@@ -1,0 +1,66 @@
+# Ostrel Roadmap
+
+## Phase 0: Design
+
+- [x] Positioning and guiding principles
+- [x] PHP version strategy (8.4.28+, 8.5.13+ or 8.6, Symfony polyfills for 8.5 and 8.6)
+- [x] Dual runtime strategy (FrankenPHP and php-fpm + nginx)
+- [x] Routing strategy (Symfony `#[Route]` and Ostrel HTTP verb attributes)
+- [x] Name and package: Ostrel, `ostrel-php/ostrel`
+- [x] Documentation localization strategy (en, fr, es, it, de, pt-BR)
+- [x] GitHub organization and repository
+
+## Phase 1: Foundations
+
+- [x] Git repository initialized
+- [x] README (en, fr, es, it, de, pt-BR)
+- [x] License (MPL-2.0)
+- [x] Contribution guidelines
+- [x] Multi-stage `Dockerfile` (targets `frankenphp` and `fpm`, `PHP_VERSION` build argument)
+- [x] `compose.yaml`, `compose.frankenphp.yaml`, `compose.fpm.yaml`, PostgreSQL with health check
+- [x] `composer.json` for `ostrel-php/ostrel` with Symfony 8.2 and polyfills
+- [x] Sandbox Symfony application consuming the package
+- [x] Quality tooling: PHPUnit, PHPStan (PHP 8.4.28 target), coding standard
+- [x] CI matrix: PHP 8.4 / 8.5 / 8.6 by fpm / frankenphp / frankenphp worker mode
+
+## Phase 2: Core (MVP)
+
+- [x] Proof of concept: Ostrel routing attributes extending Symfony `Route`
+- [x] Routing attributes `#[Get]`, `#[Post]`, `#[Put]`, `#[Patch]`, `#[Delete]`
+- [x] Routes declared on input DTOs with an explicit handler ([ADR 0008](adr/0008-dto-routes.md))
+- [x] View layer: implicit serialization, `status` argument, content negotiation (JSON, XML), entity guard ([ADR 0009](adr/0009-view-layer.md))
+- [x] RFC 9457 Problem Details error handling: `#[Problem]`, correlation identifier, validation ([ADR 0010](adr/0010-error-handling.md))
+- [x] Collections and pagination: `#[GetList]`, `Pagination` resolver, `Page<T>` ([ADR 0011](adr/0011-collections-and-pagination.md))
+- [x] Filtering and sorting: filter DTOs with `#[MapFilter]`, `Sort` with `\SortDirection`, reserved parameters check ([ADR 0013](adr/0013-filtering-and-sorting.md))
+- [x] OpenAPI 3.1 generation at cache warmup, constraints translated to JSON Schema ([ADR 0014](adr/0014-openapi.md))
+- [x] Per-feature configuration toggles: `view`, `errors`, `openapi` ([ADR 0015](adr/0015-feature-toggles-and-flex-recipe.md))
+- [x] Flex recipe in the Ostrel recipe repository: bundle registration, configuration with its defaults, DTO routes import ([ADR 0015](adr/0015-feature-toggles-and-flex-recipe.md))
+- [x] Worker mode state leak detection: scenarios, structural guard, worker mode in CI ([ADR 0004](adr/0004-dual-runtime.md))
+- [x] Web profiler panel: route kind, content negotiation, status source, controller result, collection, problem details and correlation identifier ([ADR 0016](adr/0016-web-profiler-panel.md))
+
+## Phase 3: Maker
+
+- [x] Partial updates: `PATCH` DTOs, compile-time check, OpenAPI schema ([ADR 0018](adr/0018-partial-updates.md))
+- [x] `ostrel:make:controller` ([ADR 0017](adr/0017-maker.md))
+- [x] `ostrel:make:dto` and `ostrel:make:filter`
+- [x] `ostrel:make:handler`, for routes declared on DTOs
+- [x] `ostrel:make:crud`, from a Doctrine entity
+
+## First release: 0.1.0
+
+- [x] Installation and generated CRUD checked in a new Symfony application
+- [x] README and changelog
+- [x] README translations
+- [x] Tag and GitHub release
+- [x] Publication on Packagist
+
+## Phase 4: Bridges
+
+- [ ] Doctrine bridge: filters and pagination on QueryBuilder
+
+## Phase 5: Documentation
+
+- [ ] Documentation site generator choice and configuration (six locales)
+- [ ] User documentation (English)
+- [ ] CI check for outdated translations (`source_blob`)
+- [ ] Translations: fr, es, it, de, pt-BR

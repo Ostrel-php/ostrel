@@ -1,0 +1,6 @@
+ostrel:
+    openapi:
+        path: /openapi.json
+        info:
+            title: Ostrel sandbox
+            version: 0.1.0

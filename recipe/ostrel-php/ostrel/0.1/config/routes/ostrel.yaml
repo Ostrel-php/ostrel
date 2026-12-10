@@ -1,0 +1,3 @@
+# Routes declared on input DTOs with #[Get], #[Post]... and a handler
+ostrel_dto_routes:
+    resource: ostrel.dto_routes

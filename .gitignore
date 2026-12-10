@@ -1,0 +1,11 @@
+# Local Docker Compose configuration (template: .env.dist)
+/.env
+
+# Composer (library: no lock file)
+/vendor/
+/composer.lock
+
+# Quality tools
+/.phpunit.cache/
+/.php-cs-fixer.cache
+/var/

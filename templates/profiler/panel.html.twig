@@ -1,0 +1,159 @@
+{% extends '@WebProfiler/Profiler/layout.html.twig' %}
+
+{% block toolbar %}
+    {% if collector.relevant %}
+        {% set problem = collector.problem %}
+        {% set icon %}
+            {{ source('@Ostrel/profiler/icon.svg') }}
+            <span class="sf-toolbar-value">{{ collector.status.code }}</span>
+        {% endset %}
+
+        {% set text %}
+            <div class="sf-toolbar-info-piece">
+                <b>Status</b>
+                <span>{{ collector.status.code }} ({{ collector.status.source }})</span>
+            </div>
+            <div class="sf-toolbar-info-piece">
+                <b>Media type</b>
+                <span>{{ collector.mediaType ?? 'none' }}</span>
+            </div>
+            {% if problem.members.instance is defined %}
+                <div class="sf-toolbar-info-piece">
+                    <b>Problem instance</b>
+                    <span>{{ problem.members.instance }}</span>
+                </div>
+            {% endif %}
+        {% endset %}
+
+        {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', {link: profiler_url, status: collector.status.error ? 'red' : ''}) }}
+    {% endif %}
+{% endblock %}
+
+{% block menu %}
+    <span class="label {{ collector.status.error ?? false ? 'label-status-error' }} {{ not collector.relevant ? 'disabled' }}">
+        <span class="icon" aria-hidden="true">{{ source('@Ostrel/profiler/icon.svg') }}</span>
+        <strong>Ostrel</strong>
+    </span>
+{% endblock %}
+
+{% block panel %}
+    <h2>Ostrel</h2>
+
+    {% if not collector.relevant %}
+        <div class="empty empty-panel">
+            <p>This request was not handled by an Ostrel route.</p>
+        </div>
+    {% else %}
+        {% set route = collector.route %}
+        {% set negotiation = collector.negotiation %}
+        {% set status = collector.status %}
+        {% set result = collector.result %}
+        {% set collection = collector.collection %}
+        {% set problem = collector.problem %}
+
+        <h3>Status</h3>
+        <table>
+            <tbody>
+                <tr><th scope="row">Code</th><td>{{ status.code }}</td></tr>
+                <tr><th scope="row">Source</th><td>{{ status.source }}</td></tr>
+            </tbody>
+        </table>
+
+        {% if problem %}
+            <h3>Problem</h3>
+            <table>
+                <tbody>
+                    {% for name, value in problem.members %}
+                        <tr><th scope="row">{{ name }}</th><td>{{ value }}</td></tr>
+                    {% endfor %}
+                    <tr><th scope="row">Exception</th><td><code>{{ problem.exception }}</code></td></tr>
+                    <tr><th scope="row">Origin of the status</th><td>{{ problem.statusOrigin }}</td></tr>
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if route %}
+            <h3>Route</h3>
+            <table>
+                <tbody>
+                    <tr><th scope="row">Name</th><td>{{ route.name }}</td></tr>
+                    <tr><th scope="row">Attribute</th><td><code>#[{{ route.attribute }}]</code></td></tr>
+                    {% if route.dto %}
+                        <tr><th scope="row">Declared on the DTO</th><td><code>{{ route.dto }}</code></td></tr>
+                    {% endif %}
+                    <tr><th scope="row">{{ route.dto ? 'Handler' : 'Controller' }}</th><td><code>{{ route.controller }}</code></td></tr>
+                    {% if route.list %}
+                        <tr><th scope="row">Paginated</th><td>{{ route.list.pagination ? 'yes' : 'no' }}</td></tr>
+                        {% if route.list.pagination %}
+                            <tr><th scope="row">Page size of the route</th><td>{{ route.list.itemsPerPage ?? 'global setting' }}</td></tr>
+                        {% endif %}
+                        <tr><th scope="row">Sortable fields</th><td>{{ route.list.sortable ? route.list.sortable|join(', ') : 'none' }}</td></tr>
+                        {% if route.list.defaultSort %}
+                            <tr><th scope="row">Default sort</th><td>{{ route.list.defaultSort }}</td></tr>
+                        {% endif %}
+                    {% endif %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if negotiation %}
+            <h3>Content negotiation</h3>
+            <table>
+                <tbody>
+                    <tr><th scope="row">Accept header</th><td>{{ negotiation.accept ?? 'none' }}</td></tr>
+                    <tr><th scope="row">Enabled media types</th><td>{{ negotiation.mediaTypes|join(', ') }}</td></tr>
+                    <tr>
+                        <th scope="row">Selected format</th>
+                        <td>
+                            {% if negotiation.format %}
+                                {{ negotiation.format }}{% if negotiation.mediaType %} ({{ negotiation.mediaType }}){% endif %}{% if negotiation.fixed %}, fixed by the route{% endif %}
+                            {% else %}
+                                none is acceptable
+                            {% endif %}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if collection %}
+            <h3>Collection</h3>
+            <table>
+                <tbody>
+                    {% if collection.pagination %}
+                        <tr><th scope="row">Page</th><td>{{ collection.pagination.page }}{% if collection.pagination.totalPages is not null %} of {{ collection.pagination.totalPages }}{% endif %}</td></tr>
+                        <tr><th scope="row">Page size</th><td>{{ collection.pagination.itemsPerPage }}</td></tr>
+                        <tr><th scope="row">Total items</th><td>{{ collection.pagination.totalItems ?? 'not counted' }}</td></tr>
+                    {% endif %}
+                    <tr>
+                        <th scope="row">Applied sort</th>
+                        <td>{% for field, direction in collection.sort ?? [] %}{{ field }} ({{ direction|lower }}){{ not loop.last ? ', ' }}{% else %}none{% endfor %}</td>
+                    </tr>
+                    {% for name, filter in collection.filters %}
+                        <tr><th scope="row">Filter <code>${{ name }}</code></th><td>{{ profiler_dump(filter, maxDepth: 2) }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if route %}
+            <h3>Controller result</h3>
+            {% if result %}
+                <p class="help">Value returned by the {{ route.dto ? 'handler' : 'controller' }}, before mapping and serialization.</p>
+                <table>
+                    <tbody>
+                        <tr><th scope="row">Type</th><td><code>{{ result.type }}</code></td></tr>
+                        {% if result.map %}
+                            <tr><th scope="row">Mapped to</th><td><code>{{ result.map }}</code></td></tr>
+                        {% endif %}
+                        <tr><th scope="row">Value</th><td>{{ profiler_dump(result.value, maxDepth: 2) }}</td></tr>
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty">
+                    <p>{{ status.error ? 'The request failed before a result was returned.' : 'The controller returned a response, or a listener set it: there is no result to serialize.' }}</p>
+                </div>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

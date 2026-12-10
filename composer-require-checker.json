@@ -1,0 +1,35 @@
+{
+    "symbol-whitelist": [
+        "Doctrine\\Bundle\\DoctrineBundle\\DoctrineBundle",
+        "Doctrine\\ORM\\EntityManagerInterface",
+        "Doctrine\\ORM\\Mapping\\Column",
+        "Doctrine\\ORM\\Mapping\\Id",
+        "Doctrine\\ORM\\Tools\\Pagination\\Paginator",
+        "Doctrine\\Persistence\\ManagerRegistry",
+        "Doctrine\\Persistence\\Mapping\\ClassMetadata",
+        "Monolog\\LogRecord",
+        "Monolog\\Processor\\ProcessorInterface",
+        "Symfony\\Bundle\\MakerBundle\\ConsoleStyle",
+        "Symfony\\Bundle\\MakerBundle\\DependencyBuilder",
+        "Symfony\\Bundle\\MakerBundle\\Generator",
+        "Symfony\\Bundle\\MakerBundle\\InputConfiguration",
+        "Symfony\\Bundle\\MakerBundle\\Maker\\AbstractMaker",
+        "Symfony\\Bundle\\MakerBundle\\MakerBundle",
+        "Symfony\\Bundle\\MakerBundle\\Str",
+        "Symfony\\Component\\Yaml\\Yaml"
+    ],
+    "php-core-extensions": [
+        "Core",
+        "date",
+        "json",
+        "hash",
+        "pcre",
+        "Phar",
+        "Reflection",
+        "SPL",
+        "random",
+        "standard",
+        "tokenizer"
+    ],
+    "scan-files": []
+}

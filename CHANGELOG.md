@@ -1,0 +1,24 @@
+# Changelog
+
+The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows [Semantic Versioning][semver]. Before 1.0, a minor version may contain breaking changes.
+
+## [0.1.0] - 2026-12-10
+
+First version. It requires Symfony 8.2 and PHP 8.4.28+, 8.5.13+ or 8.6.
+
+### Added
+
+- **Routing:** `#[Get]`, `#[GetList]`, `#[Post]`, `#[Put]`, `#[Patch]` and `#[Delete]` attributes, on controllers or on input DTOs with a handler.
+- **View layer:** serialization of the objects returned by controllers, JSON and XML content negotiation, `status` argument, and protection against exposing Doctrine entities.
+- **Errors:** RFC 9457 problem details, `#[Problem]` attribute on exceptions, and correlation identifier, also written to the logs with Monolog.
+- **Collections:** `Pagination`, `Page` and `Sort`, with or without a total count, and filter DTOs mapped with `#[MapFilter]`.
+- **Partial updates:** `PATCH` payloads where an absent field differs from `null`, checked when the container is compiled.
+- **OpenAPI:** 3.1 document built from routes, types and validation constraints, `#[ApiDoc]` attribute, processors, `ostrel:openapi:dump` command and optional route.
+- **Maker:** `ostrel:make:controller`, `ostrel:make:dto`, `ostrel:make:filter`, `ostrel:make:handler` and `ostrel:make:crud` commands, with MakerBundle.
+- **Web Profiler:** Ostrel panel.
+- **Configuration:** view layer, errors and OpenAPI can each be disabled; Symfony Flex recipe.
+- **Runtimes:** tested on php-fpm and FrankenPHP, including worker mode.
+
+[keep-a-changelog]: https://keepachangelog.com/en/1.1.0/
+[semver]: https://semver.org/
+[0.1.0]: https://github.com/Ostrel-php/ostrel/releases/tag/v0.1.0

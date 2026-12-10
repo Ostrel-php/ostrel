@@ -1,0 +1,11 @@
+services:
+  php:
+    build:
+      target: frankenphp
+    environment:
+      # Empty: classic mode. "worker ./sandbox/public/index.php": worker mode.
+      FRANKENPHP_CONFIG: ${FRANKENPHP_CONFIG:-}
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    # Human-readable logs
+    tty: true

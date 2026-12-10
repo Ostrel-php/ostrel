@@ -1,0 +1,450 @@
+<?php
+
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+declare(strict_types=1);
+
+namespace Ostrel;
+
+use Monolog\LogRecord;
+use Ostrel\Attribute\HttpMethodRoute;
+use Ostrel\DependencyInjection\Compiler\DataCollectorPass;
+use Ostrel\DependencyInjection\Compiler\DtoRoutePass;
+use Ostrel\DependencyInjection\Compiler\ExceptionMappingPass;
+use Ostrel\DependencyInjection\Compiler\PartialUpdatePass;
+use Ostrel\DependencyInjection\Compiler\ReservedParametersPass;
+use Ostrel\DependencyInjection\HttpMethodRouteConfigurator;
+use Ostrel\Error\EventListener\ProblemExceptionListener;
+use Ostrel\Error\Monolog\ProblemInstanceProcessor;
+use Ostrel\Error\ProblemErrorRenderer;
+use Ostrel\Error\ProblemInstances;
+use Ostrel\Error\ProblemScope;
+use Ostrel\Error\Serializer\ProblemNormalizer;
+use Ostrel\Maker\ClassFields;
+use Ostrel\Maker\CrudGenerator;
+use Ostrel\Maker\DtoGenerator;
+use Ostrel\Maker\FieldProvider;
+use Ostrel\Maker\MakeController;
+use Ostrel\Maker\MakeCrud;
+use Ostrel\Maker\MakeDto;
+use Ostrel\Maker\MakeFilter;
+use Ostrel\Maker\MakeHandler;
+use Ostrel\OpenApi\CacheWarmer\OpenApiCacheWarmer;
+use Ostrel\OpenApi\Command\DumpOpenApiCommand;
+use Ostrel\OpenApi\DocumentFactory;
+use Ostrel\OpenApi\EventListener\OpenApiRouteListener;
+use Ostrel\OpenApi\OpenApiDocument;
+use Ostrel\OpenApi\OpenApiProcessorInterface;
+use Ostrel\Pagination\ArgumentResolver\PaginationValueResolver;
+use Ostrel\Pagination\CollectionRepresentation;
+use Ostrel\Pagination\PaginationSettings;
+use Ostrel\Profiler\OstrelDataCollector;
+use Ostrel\Routing\DtoRouteLoader;
+use Ostrel\Sorting\ArgumentResolver\SortValueResolver;
+use Ostrel\Sorting\EventListener\UnsortableRouteListener;
+use Ostrel\View\EventListener\FormatNegotiationListener;
+use Ostrel\View\EventListener\ViewListener;
+use Ostrel\View\FormatNegotiator;
+use Ostrel\View\Serializer\EntityGuardNormalizer;
+use Symfony\Bundle\MakerBundle\MakerBundle;
+use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
+
+final class OstrelBundle extends AbstractBundle
+{
+    /**
+     * Formats implemented by the view layer (ADR 0009).
+     */
+    public const array SUPPORTED_FORMATS = ['json', 'xml'];
+
+    public function configure(DefinitionConfigurator $definition): void
+    {
+        $definition->rootNode()
+            ->validate()
+                ->ifTrue(static fn (array $config): bool => 3 !== \count(array_unique(self::reservedParameters($config))))
+                ->thenInvalid('The pagination and sorting query parameters must have different names.')
+            ->end()
+            ->validate()
+                ->ifTrue(static fn (array $config): bool => self::enabled($config, 'openapi') && !self::enabled($config, 'view'))
+                ->thenInvalid('The OpenAPI document describes the responses of the view layer: disable "ostrel.openapi" too, or enable "ostrel.view".')
+            ->end()
+            ->children()
+                ->arrayNode('view')
+                    ->info('Implicit serialization, content negotiation and "status" argument of the Ostrel routes.')
+                    ->canBeDisabled()
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->arrayNode('formats')
+                            ->info('Response formats negotiated from the Accept header, by order of preference.')
+                            ->requiresAtLeastOneElement()
+                            ->defaultValue(self::SUPPORTED_FORMATS)
+                            ->scalarPrototype()
+                                ->validate()
+                                    ->ifNotInArray(self::SUPPORTED_FORMATS)
+                                    ->thenInvalid('Unsupported format %s. Supported formats: '.implode(', ', self::SUPPORTED_FORMATS).'.')
+                                ->end()
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('pagination')
+                    ->addDefaultsIfNotSet()
+                    ->validate()
+                        ->ifTrue(static fn (array $pagination): bool => \is_int($pagination['max_items_per_page']) && $pagination['items_per_page'] > $pagination['max_items_per_page'])
+                        ->thenInvalid('The default page size cannot exceed the maximum page size.')
+                    ->end()
+                    ->children()
+                        ->integerNode('items_per_page')
+                            ->info('Page size when neither the client nor the route asks for one.')
+                            ->min(1)
+                            ->defaultValue(30)
+                        ->end()
+                        ->scalarNode('max_items_per_page')
+                            ->info('Largest page size a client may ask for; false removes the limit.')
+                            ->defaultValue(500)
+                            ->validate()
+                                ->ifTrue(static fn (mixed $max): bool => false !== $max && (!\is_int($max) || $max < 1))
+                                ->thenInvalid('The maximum page size must be a positive integer or false, %s given.')
+                            ->end()
+                        ->end()
+                        ->scalarNode('page_parameter')
+                            ->info('Query parameter holding the page number.')
+                            ->cannotBeEmpty()
+                            ->defaultValue('page')
+                        ->end()
+                        ->scalarNode('items_per_page_parameter')
+                            ->info('Query parameter holding the page size.')
+                            ->cannotBeEmpty()
+                            ->defaultValue('itemsPerPage')
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('sorting')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('parameter')
+                            ->info('Query parameter holding the sort order, such as "-publishedAt,title".')
+                            ->cannotBeEmpty()
+                            ->defaultValue('sort')
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('errors')
+                    ->info('RFC 9457 problem details, #[Problem] and correlation identifier.')
+                    ->canBeDisabled()
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->arrayNode('paths')
+                            ->info('Regular expressions matched against the request path to restrict problem responses. Every request when empty.')
+                            ->defaultValue([])
+                            ->scalarPrototype()
+                                ->validate()
+                                    ->ifTrue(static fn (mixed $path): bool => !\is_string($path) || false === @preg_match('{'.$path.'}', ''))
+                                    ->thenInvalid('Invalid regular expression %s.')
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->enumNode('instance')
+                            ->info('Fills the "instance" member with a correlation identifier when the exception does not provide one.')
+                            ->values(['uuid', 'none'])
+                            ->defaultValue('uuid')
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('openapi')
+                    ->info('OpenAPI document generated at cache warmup, dump command and route.')
+                    ->canBeDisabled()
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('path')
+                            ->info('Path serving the OpenAPI document, such as "/openapi.json". Not served when null.')
+                            ->defaultNull()
+                            ->validate()
+                                ->ifTrue(static fn (mixed $path): bool => null !== $path && (!\is_string($path) || !str_starts_with($path, '/')))
+                                ->thenInvalid('The OpenAPI path must start with "/", %s given.')
+                            ->end()
+                        ->end()
+                        ->arrayNode('info')
+                            ->info('The OpenAPI "info" object.')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->scalarNode('title')->cannotBeEmpty()->defaultValue('API')->end()
+                                ->scalarNode('version')->cannotBeEmpty()->defaultValue('1.0.0')->end()
+                                ->scalarNode('description')->defaultNull()->end()
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
+    }
+
+    public function build(ContainerBuilder $container): void
+    {
+        // After autoconfiguration (100), before the controller argument locators (0)
+        $container->addCompilerPass(new DtoRoutePass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 10);
+        $container->addCompilerPass(new ExceptionMappingPass());
+        // Before the collectors are added to the profiler (0)
+        $container->addCompilerPass(new DataCollectorPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 5);
+        // After the DTO routes are collected
+        $container->addCompilerPass(new ReservedParametersPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 5);
+        $container->addCompilerPass(new PartialUpdatePass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 5);
+    }
+
+    /**
+     * @param array{
+     *     view: array{enabled: bool, formats: non-empty-list<string>},
+     *     pagination: array{items_per_page: int, max_items_per_page: int|false, page_parameter: string, items_per_page_parameter: string},
+     *     sorting: array{parameter: string},
+     *     errors: array{enabled: bool, paths: list<string>, instance: 'uuid'|'none'},
+     *     openapi: array{enabled: bool, path: string|null, info: array{title: string, version: string, description: string|null}},
+     * } $config
+     */
+    public function loadExtension(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void
+    {
+        $container->registerAttributeForAutoconfiguration(HttpMethodRoute::class, new HttpMethodRouteConfigurator($config['view']['enabled']));
+
+        $services = $configurator->services();
+
+        $services->set(DtoRoutePass::LOADER_ID, DtoRouteLoader::class)
+            ->args([
+                abstract_arg('input DTO classes declaring routes'),
+                param('kernel.environment'),
+            ])
+            ->tag('routing.loader');
+
+        $services->set('ostrel.view.format_negotiator', FormatNegotiator::class)
+            ->args([array_values(array_unique($config['view']['formats']))]);
+
+        if ($config['view']['enabled']) {
+            $services->set('ostrel.view.format_negotiation_listener', FormatNegotiationListener::class)
+                ->args([service('ostrel.view.format_negotiator')])
+                ->tag('kernel.event_subscriber');
+
+            $services->set('ostrel.view.view_listener', ViewListener::class)
+                ->args([service('serialize_controller_result_listener'), service('ostrel.pagination.collection_representation')])
+                ->tag('kernel.event_subscriber');
+        }
+
+        $services->set('ostrel.pagination.settings', PaginationSettings::class)
+            ->args([
+                $config['pagination']['items_per_page'],
+                $config['pagination']['max_items_per_page'],
+                $config['pagination']['page_parameter'],
+                $config['pagination']['items_per_page_parameter'],
+            ]);
+
+        $services->set('ostrel.pagination.value_resolver', PaginationValueResolver::class)
+            ->args([service('ostrel.pagination.settings')])
+            ->tag('controller.argument_value_resolver', ['priority' => 150]);
+
+        $container->setParameter(ReservedParametersPass::PARAMETER, self::reservedParameters($config));
+
+        $services->set('ostrel.sorting.value_resolver', SortValueResolver::class)
+            ->args([$config['sorting']['parameter']])
+            ->tag('controller.argument_value_resolver', ['priority' => 150]);
+
+        $services->set('ostrel.sorting.unsortable_route_listener', UnsortableRouteListener::class)
+            ->args([$config['sorting']['parameter']])
+            ->tag('kernel.event_subscriber');
+
+        $services->set('ostrel.pagination.collection_representation', CollectionRepresentation::class)
+            ->args([service('ostrel.pagination.settings'), service('object_mapper')]);
+
+        // Before the built-in normalizers
+        $services->set('ostrel.view.entity_guard_normalizer', EntityGuardNormalizer::class)
+            ->tag('serializer.normalizer', ['priority' => 1000]);
+
+        if ($config['errors']['enabled']) {
+            $this->loadErrors($config, $configurator);
+        }
+
+        // Removed by DataCollectorPass without the profiler; "framework.exceptions" is set by ExceptionMappingPass
+        $services->set(DataCollectorPass::COLLECTOR_ID, OstrelDataCollector::class)
+            ->args([
+                service('ostrel.view.format_negotiator'),
+                $config['view']['enabled'],
+                service('ostrel.error.scope')->nullOnInvalid(),
+                [],
+            ])
+            ->tag('data_collector', ['id' => 'ostrel'])
+            ->tag('kernel.event_subscriber');
+
+        if ($config['openapi']['enabled']) {
+            $this->loadOpenApi($config, $configurator, $container);
+        }
+
+        // Optional integration (ADR 0017)
+        if (\in_array(MakerBundle::class, (array) $container->getParameter('kernel.bundles'), true)) {
+            $this->loadMaker($configurator);
+        }
+    }
+
+    /**
+     * @param array{errors: array{paths: list<string>, instance: 'uuid'|'none'}} $config
+     */
+    private function loadErrors(array $config, ContainerConfigurator $configurator): void
+    {
+        $services = $configurator->services();
+
+        $services->set('ostrel.error.scope', ProblemScope::class)
+            ->args([$config['errors']['paths']]);
+
+        $services->set('ostrel.error.instances', ProblemInstances::class)
+            ->args(['uuid' === $config['errors']['instance']])
+            ->tag('kernel.reset', ['method' => 'reset']);
+
+        // "framework.exceptions" is set by ExceptionMappingPass
+        $services->set(ExceptionMappingPass::LISTENER_ID, ProblemExceptionListener::class)
+            ->args([service('ostrel.error.scope'), service('ostrel.error.instances'), []])
+            ->tag('kernel.event_subscriber');
+
+        $services->set('ostrel.error.renderer', ProblemErrorRenderer::class)
+            ->decorate('error_renderer')
+            ->args([
+                service('.inner'),
+                service('serializer'),
+                service('request_stack'),
+                service('ostrel.view.format_negotiator'),
+                service('ostrel.error.scope'),
+                service('ostrel.error.instances'),
+                param('kernel.debug'),
+            ]);
+
+        // Before the Symfony ProblemNormalizer (-890), which it completes
+        $services->set('ostrel.error.problem_normalizer', ProblemNormalizer::class)
+            ->args([service('serializer.normalizer.problem'), service('ostrel.error.instances')])
+            ->tag('serializer.normalizer', ['priority' => -880]);
+
+        if (class_exists(LogRecord::class)) {
+            $services->set('ostrel.error.monolog_processor', ProblemInstanceProcessor::class)
+                ->args([service('ostrel.error.instances')])
+                ->tag('monolog.processor');
+        }
+    }
+
+    /**
+     * @param array{
+     *     view: array{enabled: bool, formats: non-empty-list<string>},
+     *     pagination: array{items_per_page: int, max_items_per_page: int|false, page_parameter: string, items_per_page_parameter: string},
+     *     sorting: array{parameter: string},
+     *     errors: array{enabled: bool},
+     *     openapi: array{path: string|null, info: array{title: string, version: string, description: string|null}},
+     * } $config
+     */
+    private function loadOpenApi(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void
+    {
+        $container->registerForAutoconfiguration(OpenApiProcessorInterface::class)->addTag(OpenApiProcessorInterface::TAG);
+
+        $services = $configurator->services();
+        $formats = array_values(array_unique($config['view']['formats']));
+
+        // "framework.exceptions" is set by ExceptionMappingPass
+        $services->set(ExceptionMappingPass::OPENAPI_FACTORY_ID, DocumentFactory::class)
+            ->args([
+                service('router'),
+                service('validator')->nullOnInvalid(),
+                service('ostrel.pagination.settings'),
+                $config['sorting']['parameter'],
+                $formats,
+                $config['openapi']['info'],
+                tagged_iterator(OpenApiProcessorInterface::TAG),
+                [],
+                $config['errors']['enabled'],
+            ]);
+
+        $services->set('ostrel.openapi.document', OpenApiDocument::class)
+            ->args([
+                service(ExceptionMappingPass::OPENAPI_FACTORY_ID),
+                service('config_cache_factory'),
+                param('kernel.cache_dir'),
+                // The file name changes with the configuration the document depends on
+                hash('xxh128', serialize([$formats, $config['pagination'], $config['sorting'], $config['errors']['enabled'], $config['openapi']['info']])),
+            ]);
+
+        $services->set('ostrel.openapi.cache_warmer', OpenApiCacheWarmer::class)
+            ->args([service('ostrel.openapi.document')])
+            ->tag('kernel.cache_warmer');
+
+        $services->set('ostrel.openapi.dump_command', DumpOpenApiCommand::class)
+            ->args([service('ostrel.openapi.document')])
+            ->tag('console.command');
+
+        if (null !== $config['openapi']['path']) {
+            $services->set('ostrel.openapi.route_listener', OpenApiRouteListener::class)
+                ->args([service('ostrel.openapi.document'), $config['openapi']['path']])
+                ->tag('kernel.event_subscriber');
+        }
+    }
+
+    private function loadMaker(ContainerConfigurator $configurator): void
+    {
+        $services = $configurator->services();
+
+        $services->set('ostrel.maker.class_fields', ClassFields::class);
+        $services->set('ostrel.maker.dto_generator', DtoGenerator::class);
+        $services->set('ostrel.maker.field_provider', FieldProvider::class)
+            ->args([service('ostrel.maker.class_fields'), param(ReservedParametersPass::PARAMETER)]);
+
+        $services->set('ostrel.maker.controller', MakeController::class)
+            ->tag('maker.command');
+        $services->set('ostrel.maker.handler', MakeHandler::class)
+            ->tag('maker.command');
+
+        foreach (['dto' => MakeDto::class, 'filter' => MakeFilter::class] as $name => $class) {
+            $services->set('ostrel.maker.'.$name, $class)
+                ->args([service('ostrel.maker.field_provider'), service('ostrel.maker.dto_generator')])
+                ->tag('maker.command');
+        }
+
+        $services->set('ostrel.maker.crud_generator', CrudGenerator::class);
+        $services->set('ostrel.maker.crud', MakeCrud::class)
+            ->args([
+                service('ostrel.maker.field_provider'),
+                service('ostrel.maker.dto_generator'),
+                service('ostrel.maker.crud_generator'),
+                service('doctrine')->nullOnInvalid(),
+            ])
+            ->tag('maker.command');
+    }
+
+    /**
+     * Whether a feature is enabled in the configuration being validated.
+     *
+     * @param array<array-key, mixed> $config
+     */
+    private static function enabled(array $config, string $feature): bool
+    {
+        $node = $config[$feature] ?? null;
+
+        return !\is_array($node) || false !== ($node['enabled'] ?? true);
+    }
+
+    /**
+     * @param array<array-key, mixed> $config
+     *
+     * @return list<string>
+     */
+    private static function reservedParameters(array $config): array
+    {
+        $pagination = \is_array($config['pagination'] ?? null) ? $config['pagination'] : [];
+        $sorting = \is_array($config['sorting'] ?? null) ? $config['sorting'] : [];
+
+        return array_map(static fn (mixed $name): string => \is_scalar($name) ? (string) $name : '', [
+            $pagination['page_parameter'] ?? 'page',
+            $pagination['items_per_page_parameter'] ?? 'itemsPerPage',
+            $sorting['parameter'] ?? 'sort',
+        ]);
+    }
+}

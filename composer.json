@@ -1,0 +1,79 @@
+{
+    "name": "ostrel-php/ostrel",
+    "description": "Lightweight and explicit API framework built on Symfony",
+    "type": "symfony-bundle",
+    "license": "MPL-2.0",
+    "keywords": ["api", "rest", "symfony", "openapi", "framework"],
+    "authors": [
+        {
+            "name": "XuruDragon",
+            "homepage": "https://github.com/XuruDragon"
+        }
+    ],
+    "require": {
+        "php": "~8.4.28 || ~8.5.13 || >=8.6",
+        "ext-filter": "*",
+        "phpstan/phpdoc-parser": "^2.3",
+        "symfony/config": "^8.2",
+        "symfony/console": "^8.2",
+        "symfony/dependency-injection": "^8.2",
+        "symfony/error-handler": "^8.2",
+        "symfony/event-dispatcher": "^8.2",
+        "symfony/framework-bundle": "^8.2",
+        "symfony/http-foundation": "^8.2",
+        "symfony/http-kernel": "^8.2",
+        "symfony/object-mapper": "^8.2",
+        "symfony/polyfill-php85": "^1.44",
+        "symfony/polyfill-php86": "^1.44",
+        "symfony/property-access": "^8.2",
+        "symfony/property-info": "^8.2",
+        "symfony/routing": "^8.2",
+        "symfony/serializer": "^8.2",
+        "symfony/service-contracts": "^3.8",
+        "symfony/type-info": "^8.2",
+        "symfony/validator": "^8.2",
+        "symfony/var-dumper": "^8.2"
+    },
+    "require-dev": {
+        "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/orm": "^3.8",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "maglnet/composer-require-checker": "^4.25",
+        "monolog/monolog": "^3.9",
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^13.5",
+        "symfony/maker-bundle": "^1.68",
+        "symfony/twig-bundle": "^8.2",
+        "symfony/web-profiler-bundle": "^8.2",
+        "symfony/yaml": "^8.2"
+    },
+    "conflict": {
+        "doctrine/doctrine-bundle": "<3.0",
+        "doctrine/orm": "<3.0",
+        "monolog/monolog": "<3.0",
+        "symfony/maker-bundle": "<1.68",
+        "symfony/twig-bundle": "<8.2",
+        "symfony/web-profiler-bundle": "<8.2",
+        "symfony/yaml": "<8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Ostrel\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Ostrel\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

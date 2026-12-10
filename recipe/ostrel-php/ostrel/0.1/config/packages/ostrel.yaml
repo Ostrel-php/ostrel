@@ -1,0 +1,36 @@
+# Ostrel configuration. Commented options show their default value:
+# uncomment one only to change it. Full reference: bin/console config:dump-reference ostrel
+ostrel:
+    # Implicit serialization, content negotiation and "status" argument of the Ostrel routes
+    view:
+        enabled: true
+        # Response formats negotiated from the Accept header, by order of preference
+        # formats: [json, xml]
+
+    # RFC 9457 problem details, #[Problem] and correlation identifier
+    errors:
+        enabled: true
+        # Regular expressions matched against the request path to restrict problem responses
+        # paths: []
+        # Correlation identifier in the "instance" member: uuid or none
+        # instance: uuid
+
+    # OpenAPI document generated at cache warmup (bin/console ostrel:openapi:dump)
+    openapi:
+        enabled: true
+        # Path serving the document, such as /openapi.json; not served when null
+        # path: null
+        # info:
+        #     title: API
+        #     version: 1.0.0
+        #     description: null
+
+    # pagination:
+    #     items_per_page: 30
+    #     # Largest page size a client may ask for; false removes the limit
+    #     max_items_per_page: 500
+    #     page_parameter: page
+    #     items_per_page_parameter: itemsPerPage
+
+    # sorting:
+    #     parameter: sort
