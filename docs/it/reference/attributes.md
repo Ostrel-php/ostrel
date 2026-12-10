@@ -1,0 +1,123 @@
+---
+title: Attributi e classi
+description: Tutti gli attributi di Ostrel, con i loro argomenti, e le classi che un controller riceve o restituisce.
+source_blob: f2d07ed1ad86
+---
+
+## Attributi di rotta
+
+`#[Get]`, `#[Post]`, `#[Put]`, `#[Patch]` e `#[Delete]`, in `Ostrel\Attribute`, dichiarano una rotta con un metodo HTTP fisso. Si applicano a un metodo di un controller, a una classe controller per un controller invocabile, oppure a un DTO di input con `handler`. Sono ripetibili.
+
+Accettano gli argomenti dell'attributo [`#[Route]`][symfony-route] di Symfony, tranne `methods`, più:
+
+| Argomento | Tipo | Significato |
+|---|---|---|
+| `status` | `?int` | Codice di stato della risposta. Vedi [Risposte e formati](../guides/responses.md#codice-di-stato) |
+| `handler` | `?class-string` | Classe invocabile che gestisce una rotta dichiarata su un DTO. Consentito solo su una classe. Vedi [Rotte sui DTO](../guides/dto-routes.md) |
+
+Gli argomenti di Symfony: `path`, `name`, `requirements`, `options`, `defaults`, `host`, `schemes`, `condition`, `priority`, `locale`, `format`, `utf8`, `stateless`, `firewall`, `env` e `alias`.
+
+## `#[GetList]`
+
+Una rotta `GET` che restituisce una collezione. Accetta gli argomenti degli attributi di rotta, più:
+
+| Argomento | Tipo | Predefinito | Significato |
+|---|---|---|---|
+| `pagination` | `bool` | `true` | Se la collezione è paginata |
+| `itemsPerPage` | `?int` | `ostrel.pagination.items_per_page` | Dimensione della pagina quando il client non ne indica una |
+| `sortable` | `list<string>` | `[]` | Campi su cui il client può ordinare |
+| `defaultSort` | `?string` | `null` | Ordinamento quando il client non ne indica uno, come `-year,title`. Solo campi ordinabili |
+
+Un valore non valido, come una dimensione della pagina inferiore a 1 o un ordinamento predefinito su un campo non ordinabile, viene rifiutato quando l'attributo viene letto. Vedi [Collezioni](../guides/collections.md).
+
+## `#[MapFilter]`
+
+Sull'argomento filtro di una rotta di collezione. È il `#[MapQueryString]` di Symfony, con gli stessi argomenti, salvo che `validationFailedStatusCode` vale `400` per impostazione predefinita invece di `404`.
+
+| Argomento | Tipo | Predefinito |
+|---|---|---|
+| `serializationContext` | `array` | `[]` |
+| `validationGroups` | `string\|GroupSequence\|Closure\|array\|null` | `null` |
+| `resolver` | `class-string` | `RequestPayloadValueResolver::class` |
+| `validationFailedStatusCode` | `int` | `400` |
+| `key` | `?string` | `null` |
+| `mapWhenEmpty` | `bool` | `false` |
+
+## `#[Problem]`
+
+Su una classe di eccezione, ne dichiara il tipo di problema [RFC 9457][rfc9457]. Ereditato dalle sottoclassi.
+
+| Argomento | Tipo | Predefinito | Significato |
+|---|---|---|---|
+| `type` | `?string` | `about:blank` | URI che identifica il tipo di problema |
+| `title` | `?string` | La reason phrase dello stato | Breve sintesi del tipo di problema |
+| `status` | `?int` | Lo stato dell'eccezione | Codice di stato; `framework.exceptions` ha la precedenza |
+
+Il messaggio dell'eccezione diventa `detail`, e le sue proprietà pubbliche membri di estensione, tranne `instance`. Vedi [Errori](../guides/errors.md).
+
+## `#[ApiDoc]`
+
+Su un metodo di un controller, una classe controller o un DTO che dichiara rotte, completa la descrizione OpenAPI. Il metodo ha la precedenza sulla classe.
+
+| Argomento | Tipo | Predefinito |
+|---|---|---|
+| `summary` | `?string` | Il primo paragrafo del PHPDoc |
+| `description` | `?string` | I paragrafi successivi del PHPDoc |
+| `tags` | `?list<string>` | Il nome breve del controller o del DTO |
+| `deprecated` | `?bool` | Il tag `@deprecated` del PHPDoc |
+| `problems` | `list<class-string<Throwable>>` | `[]` |
+
+Vedi [OpenAPI](../guides/openapi.md).
+
+## `#[FilterBy]`
+
+In `Ostrel\Bridge\Doctrine`. Su una proprietà di un DTO di filtro, indica a `QueryFilter` come confrontarla.
+
+| Argomento | Tipo | Predefinito | Significato |
+|---|---|---|---|
+| `operator` | `FilterOperator` | `FilterOperator::Equal` | `Equal`, `GreaterThan`, `GreaterThanOrEqual`, `LessThan`, `LessThanOrEqual`, `Contains`, `StartsWith` |
+| `field` | `?string` | Il nome della proprietà | Campo dell'entità radice, o percorso DQL come `a.name` |
+| `apply` | `bool` | `true` | `false` lascia la proprietà all'applicazione |
+
+Vedi [Liste con il bridge](../doctrine/lists.md).
+
+## Argomenti del controller
+
+| Classe | Disponibile su | Contenuto |
+|---|---|---|
+| `Ostrel\Pagination\Pagination` | Rotte `#[GetList]` paginate | `page`, `itemsPerPage`, `offset()`, `limit()` |
+| `Ostrel\Sorting\Sort` | Rotte `#[GetList]` con campi `sortable` | Una lista di `SortField`, ciascuno con un `field` e una `\SortDirection`; `direction($field)`, `isEmpty()` |
+
+Richiederne uno su un'altra rotta è un errore.
+
+## Risultati
+
+`Ostrel\Pagination\Page`, restituita dalle rotte `#[GetList]` paginate:
+
+| Membro | Significato |
+|---|---|
+| `new Page($items, $pagination, $totalItems = null)` | Una pagina, con o senza totale |
+| `Page::fromArray($items, $pagination)` | Suddivide una lista tenuta in memoria |
+| `withItems($items)` | La stessa pagina con altri elementi, come DTO di output |
+| `items`, `pagination`, `totalItems` | Gli elementi, la paginazione e il totale |
+| `totalPages()`, `hasPrevious()`, `hasNext()` | Calcolati a partire dai precedenti |
+
+`Page` è generica: `@return Page<BookView>` fornisce a OpenAPI il tipo degli elementi.
+
+## Servizi
+
+| Servizio | Uso |
+|---|---|
+| `Ostrel\Bridge\Doctrine\QueryFilter` | `apply(QueryBuilder $query, object $filter)`: aggiunge le condizioni di un DTO di filtro |
+| `Ostrel\Bridge\Doctrine\QueryPaginator` | `paginate(QueryBuilder $query, Pagination $pagination, ...)`: ordina, pagina e mappa una query |
+| `Ostrel\OpenApi\OpenApiProcessorInterface` | Implementata dai tuoi servizi per modificare il documento OpenAPI |
+
+## Comandi
+
+| Comando | Uso |
+|---|---|
+| `ostrel:openapi:dump` | Scrive il documento OpenAPI. Opzioni: `--format=json\|yaml`, `--output=<file>` |
+| `ostrel:make:*` | Generano codice, vedi [Comandi maker](../tools/maker.md) |
+
+[symfony-route]: https://symfony.com/doc/current/routing.html
+[rfc9457]: https://www.rfc-editor.org/rfc/rfc9457
