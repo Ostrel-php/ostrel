@@ -142,6 +142,7 @@ Design decisions are recorded as ADRs[^adr].
 | [0018](adr/0018-partial-updates.md) | Partial updates |
 | [0019](adr/0019-doctrine-bridge.md) | Doctrine bridge |
 | [0020](adr/0020-documentation-site.md) | Documentation site |
+| [0021](adr/0021-public-api-and-compatibility.md) | Public API and backward compatibility |
 
 [^dto]: Data Transfer Object: a plain object carrying data across a boundary, here between HTTP and the application.
 [^adr]: Architecture Decision Record: a short document capturing one design decision, its context and its consequences.

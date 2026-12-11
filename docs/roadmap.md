@@ -69,3 +69,16 @@
 - [x] User documentation (English): guides, Doctrine, tools and reference
 - [x] CI check for outdated translations (`source_blob`)
 - [x] Translations: fr, es, it, de, pt-BR
+
+## Phase 6: Toward 1.0
+
+- [ ] Public API and backward compatibility promise ([ADR 0021](adr/0021-public-api-and-compatibility.md)), internal classes marked `@internal`
+- [ ] Backward compatibility check in CI, against the last tag
+- [ ] CI job with the lowest dependency versions
+- [ ] Upgrade guide (`UPGRADE-x.0.md`) and "Deprecated" section in the changelog
+- [ ] Cursor pagination in the Doctrine bridge (deferred by [ADR 0011](adr/0011-collections-and-pagination.md))
+- [ ] Cookbook: authentication, API versioning, file uploads
+- [ ] Release 0.3.0
+- [ ] Release 1.0.0, when the API is ready
+
+Candidate, to be decided by an ADR: conditional requests (`ETag`, `If-None-Match`, `If-Match`).
