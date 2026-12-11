@@ -13,15 +13,20 @@ namespace Ostrel\Bridge\Doctrine;
 use Doctrine\ORM\Query\Expr\OrderBy;
 use Doctrine\ORM\Query\Expr\Select;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\CursorPaginator;
+use Doctrine\ORM\Tools\Pagination\Exception\InvalidCursor;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
 use Doctrine\ORM\Tools\Pagination\Window;
+use Ostrel\Pagination\CursorPage;
+use Ostrel\Pagination\CursorPagination;
+use Ostrel\Pagination\Exception\InvalidPaginationException;
 use Ostrel\Pagination\Page;
 use Ostrel\Pagination\Pagination;
 use Ostrel\Sorting\Sort;
 use Symfony\Component\ObjectMapper\ObjectMapperInterface;
 
 /**
- * Runs the query of a collection, sorted and paginated as asked by the client (ADR 0019).
+ * Runs the query of a collection, sorted and paginated as asked by the client (ADR 0019, ADR 0022).
  */
 final readonly class QueryPaginator
 {
@@ -45,6 +50,69 @@ final readonly class QueryPaginator
      */
     public function paginate(QueryBuilder $query, Pagination $pagination, ?Sort $sort = null, ?string $map = null, array $sortFields = [], bool $count = true): Page
     {
+        $query = self::prepare($query, $sort, $sortFields);
+
+        // Joins may repeat the root entity: limiting the rows would not limit the items
+        $paginator = new OffsetPaginator(fetchJoinCollection: [] !== $query->getDQLPart('join'));
+        $result = $paginator->paginate($query, new Window($pagination->offset(), $pagination->limit()));
+
+        return new Page($this->map(array_values($result->getItems()), $map), $pagination, $count ? $result->getTotalCount() : null);
+    }
+
+    /**
+     * Same as paginate(), with a cursor instead of a page number: the page starts after the item the cursor points at.
+     *
+     * The cursor given to the client also records the order of the query: a cursor
+     * built for another sort is refused rather than giving a wrong page. Rows with
+     * NULL in a sorted column are skipped (ADR 0022).
+     *
+     * @template T of object
+     *
+     * @param QueryBuilder          $query      Left unchanged
+     * @param class-string<T>|null  $map        Output DTO of the items, the entities are returned when null
+     * @param array<string, string> $sortFields DQL paths of the sorted fields that are not those of the root entity, such as ['author' => 'a.name']
+     *
+     * @return ($map is null ? CursorPage<mixed> : CursorPage<T>)
+     */
+    public function paginateByCursor(QueryBuilder $query, CursorPagination $pagination, ?Sort $sort = null, ?string $map = null, array $sortFields = []): CursorPage
+    {
+        $query = self::prepare($query, $sort, $sortFields);
+        $order = substr(hash('xxh128', implode(',', self::sortedPaths($query, true))), 0, 16);
+
+        $position = null;
+        if (null !== $pagination->cursor) {
+            $decoded = json_decode(base64_decode(strtr($pagination->cursor, '-_', '+/'), true) ?: 'null', true, 2);
+            if (!\is_array($decoded) || !\is_string($decoded['position'] ?? null) || ($decoded['order'] ?? null) !== $order) {
+                throw new InvalidPaginationException('The cursor is invalid, or was built for another sort.');
+            }
+            $position = $decoded['position'];
+        }
+
+        // Joins may repeat the root entity: limiting the rows would not limit the items
+        $paginator = new CursorPaginator($pagination->itemsPerPage, queryProducesDuplicates: [] !== $query->getDQLPart('join'));
+        try {
+            $result = $paginator->paginate($query, $position);
+        } catch (InvalidCursor $exception) {
+            throw new InvalidPaginationException('The cursor is invalid, or was built for another sort.', $exception);
+        }
+
+        $cursor = static fn (string $position): string => rtrim(strtr(base64_encode(json_encode(['order' => $order, 'position' => $position], \JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+
+        return new CursorPage(
+            $this->map($result->getItems(), $map),
+            $pagination,
+            [] !== $result->getItems() && $result->hasNextPage() ? $cursor($result->getNextCursorAsString()) : null,
+            [] !== $result->getItems() && $result->hasPreviousPage() ? $cursor($result->getPreviousCursorAsString()) : null,
+        );
+    }
+
+    /**
+     * A sorted copy of the query.
+     *
+     * @param array<string, string> $sortFields
+     */
+    private static function prepare(QueryBuilder $query, ?Sort $sort, array $sortFields): QueryBuilder
+    {
         $query = clone $query;
         $root = RootEntity::of($query);
         if (!self::selects($query, $root->alias)) {
@@ -52,18 +120,24 @@ final readonly class QueryPaginator
         }
         self::sort($query, $root, $sort ?? new Sort(), $sortFields);
 
-        // Joins may repeat the root entity: limiting the rows would not limit the items
-        $paginator = new OffsetPaginator(fetchJoinCollection: [] !== $query->getDQLPart('join'));
-        $result = $paginator->paginate($query, new Window($pagination->offset(), $pagination->limit()));
+        return $query;
+    }
 
-        $items = $result->getItems();
-        if (null !== $map) {
-            $items = array_map(fn (mixed $item): object => \is_object($item)
-                ? $this->objectMapper->map($item, $map)
-                : throw new \LogicException(\sprintf('The query must only select entities to map them to "%s", %s found.', $map, get_debug_type($item))), $items);
+    /**
+     * @param list<mixed>       $items
+     * @param class-string|null $map
+     *
+     * @return list<mixed>
+     */
+    private function map(array $items, ?string $map): array
+    {
+        if (null === $map) {
+            return $items;
         }
 
-        return new Page($items, $pagination, $count ? $result->getTotalCount() : null);
+        return array_map(fn (mixed $item): object => \is_object($item)
+            ? $this->objectMapper->map($item, $map)
+            : throw new \LogicException(\sprintf('The query must only select entities to map them to "%s", %s found.', $map, get_debug_type($item))), $items);
     }
 
     /**
@@ -104,17 +178,17 @@ final readonly class QueryPaginator
     }
 
     /**
-     * The paths already sorted by the query.
+     * The paths already sorted by the query, with their direction when asked.
      *
      * @return list<string>
      */
-    private static function sortedPaths(QueryBuilder $query): array
+    private static function sortedPaths(QueryBuilder $query, bool $directions = false): array
     {
         $paths = [];
         $orders = $query->getDQLPart('orderBy');
         foreach (\is_array($orders) ? $orders : [] as $order) {
             foreach ($order instanceof OrderBy ? $order->getParts() : [] as $part) {
-                $paths[] = preg_replace('/\s+(ASC|DESC)$/i', '', (string) $part) ?? '';
+                $paths[] = $directions ? (string) $part : preg_replace('/\s+(ASC|DESC)$/i', '', (string) $part) ?? '';
             }
         }
 

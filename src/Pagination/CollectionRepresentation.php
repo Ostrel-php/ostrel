@@ -29,22 +29,25 @@ final readonly class CollectionRepresentation
     }
 
     /**
-     * @param class-string|null $map Output class each item is mapped to
+     * @param mixed             $pagination Pagination mode of the route: true, false or "cursor"
+     * @param class-string|null $map        Output class each item is mapped to
      *
      * @return array{array<string, mixed>, array<string, string>} The data to serialize and the headers to add
      */
-    public function build(mixed $result, bool $paginated, ?string $map, Request $request): array
+    public function build(mixed $result, mixed $pagination, ?string $map, Request $request): array
     {
         $route = $request->attributes->get('_route');
         $route = \is_string($route) ? $route : $request->getPathInfo();
 
-        if ($paginated && !$result instanceof Page) {
+        if (true === $pagination && !$result instanceof Page) {
             throw new \LogicException(\sprintf('The controller of the paginated #[GetList] route "%s" must return a "%s", "%s" given. Use "pagination: false" to return any iterable.', $route, Page::class, get_debug_type($result)));
         }
+        if ('cursor' === $pagination && !$result instanceof CursorPage) {
+            throw new \LogicException(\sprintf('The controller of the #[GetList] route "%s", paginated by cursor, must return a "%s", "%s" given.', $route, CursorPage::class, get_debug_type($result)));
+        }
 
-        $page = $paginated ? $result : null;
         $items = match (true) {
-            $result instanceof Page => $result->items,
+            $result instanceof Page, $result instanceof CursorPage => $result->items,
             \is_array($result) => array_values($result),
             $result instanceof \Traversable => iterator_to_array($result, false),
             default => throw new \LogicException(\sprintf('The controller of the #[GetList] route "%s" must return an iterable, "%s" given.', $route, get_debug_type($result))),
@@ -55,16 +58,19 @@ final readonly class CollectionRepresentation
         }
 
         $data = ['items' => 'xml' === $request->getRequestFormat() ? ['item' => $items] : $items];
-        if (!$page instanceof Page) {
+        if (true === $pagination) {
+            $data['pagination'] = ['page' => $result->pagination->page, 'itemsPerPage' => $result->pagination->itemsPerPage];
+            if (null !== $result->totalItems) {
+                $data['pagination'] += ['totalItems' => $result->totalItems, 'totalPages' => $result->totalPages()];
+            }
+            $links = $this->pageLinks($result, $request);
+        } elseif ('cursor' === $pagination) {
+            $data['pagination'] = ['itemsPerPage' => $result->pagination->itemsPerPage];
+            $links = $this->cursorLinks($result, $request);
+        } else {
             return [$data, []];
         }
 
-        $data['pagination'] = ['page' => $page->pagination->page, 'itemsPerPage' => $page->pagination->itemsPerPage];
-        if (null !== $page->totalItems) {
-            $data['pagination'] += ['totalItems' => $page->totalItems, 'totalPages' => $page->totalPages()];
-        }
-
-        $links = $this->links($page, $request);
         $data['links'] = $links;
 
         $linkHeader = [];
@@ -95,16 +101,9 @@ final readonly class CollectionRepresentation
      *
      * @return array<string, string>
      */
-    private function links(Page $page, Request $request): array
+    private function pageLinks(Page $page, Request $request): array
     {
-        $query = $request->query->all();
-        // The effective page size, when the client asked for one
-        if (\array_key_exists($this->settings->itemsPerPageParameter, $query)) {
-            $query[$this->settings->itemsPerPageParameter] = $page->pagination->itemsPerPage;
-        }
-
-        $path = $request->getBaseUrl().$request->getPathInfo();
-        $link = fn (int $number): string => $path.'?'.http_build_query([...$query, $this->settings->pageParameter => $number], '', '&', \PHP_QUERY_RFC3986);
+        $link = $this->link($request, $page->pagination->itemsPerPage, $this->settings->pageParameter);
 
         $current = $page->pagination->page;
         $links = ['self' => $link($current), 'first' => $link(1)];
@@ -119,5 +118,52 @@ final readonly class CollectionRepresentation
         }
 
         return $links;
+    }
+
+    /**
+     * Relative references keeping the other query parameters, without total: no "last" link.
+     *
+     * @param CursorPage<mixed> $page
+     *
+     * @return array<string, string>
+     */
+    private function cursorLinks(CursorPage $page, Request $request): array
+    {
+        $link = $this->link($request, $page->pagination->itemsPerPage, $this->settings->cursorParameter);
+
+        $links = ['self' => $link($page->pagination->cursor), 'first' => $link(null)];
+        if (null !== $page->previous) {
+            $links['prev'] = $link($page->previous);
+        }
+        if (null !== $page->next) {
+            $links['next'] = $link($page->next);
+        }
+
+        return $links;
+    }
+
+    /**
+     * Builds the links of a collection, keeping the other query parameters and the effective page size.
+     *
+     * @return \Closure(int|string|null): string Link to the given position, the parameter is removed when null
+     */
+    private function link(Request $request, int $itemsPerPage, string $parameter): \Closure
+    {
+        $query = $request->query->all();
+        // The effective page size, when the client asked for one
+        if (\array_key_exists($this->settings->itemsPerPageParameter, $query)) {
+            $query[$this->settings->itemsPerPageParameter] = $itemsPerPage;
+        }
+
+        $path = $request->getBaseUrl().$request->getPathInfo();
+
+        return static function (int|string|null $position) use ($path, $query, $parameter): string {
+            $parameters = [...$query, $parameter => $position];
+            if (null === $position) {
+                unset($parameters[$parameter]);
+            }
+
+            return [] === $parameters ? $path : $path.'?'.http_build_query($parameters, '', '&', \PHP_QUERY_RFC3986);
+        };
     }
 }

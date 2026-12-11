@@ -12,6 +12,8 @@ namespace Ostrel\Tests\Fixtures\Controller;
 
 use Ostrel\Attribute\Get;
 use Ostrel\Attribute\GetList;
+use Ostrel\Pagination\CursorPage;
+use Ostrel\Pagination\CursorPagination;
 use Ostrel\Pagination\Page;
 use Ostrel\Pagination\Pagination;
 use Ostrel\Sorting\Sort;
@@ -65,6 +67,52 @@ final class ListController
     public function notAPage(): array
     {
         return [new BookView('Dune')];
+    }
+
+    /**
+     * 5 books, 2 per page by default; the cursor is the position of the first item.
+     *
+     * @return CursorPage<BookView>
+     */
+    #[GetList('/cursor', pagination: 'cursor', itemsPerPage: 2)]
+    public function cursor(CursorPagination $pagination): CursorPage
+    {
+        $start = (int) ($pagination->cursor ?? 0);
+        $end = min(5, $start + $pagination->itemsPerPage);
+
+        return new CursorPage(
+            array_map(static fn (int $i): BookView => new BookView('Book '.($i + 1)), $start < $end ? range($start, $end - 1) : []),
+            $pagination,
+            $end < 5 ? (string) $end : null,
+            $start > 0 ? (string) max(0, $start - $pagination->itemsPerPage) : null,
+        );
+    }
+
+    /**
+     * @return Page<BookView>
+     */
+    #[GetList('/cursor-not-a-cursor-page', pagination: 'cursor')]
+    public function cursorNotACursorPage(Pagination $pagination): Page
+    {
+        return new Page([], $pagination);
+    }
+
+    /**
+     * @return list<BookView>
+     */
+    #[GetList('/cursor-returning-a-list', pagination: 'cursor')]
+    public function cursorReturningAList(CursorPagination $pagination): array
+    {
+        return [new BookView('Dune')];
+    }
+
+    /**
+     * @return CursorPage<BookView>
+     */
+    #[GetList('/page-asking-a-cursor')]
+    public function pageAskingACursor(CursorPagination $pagination): CursorPage
+    {
+        return new CursorPage([], $pagination);
     }
 
     #[Get('/pagination-outside-list')]

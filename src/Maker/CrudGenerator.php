@@ -20,6 +20,8 @@ use Ostrel\Attribute\Post;
 use Ostrel\Attribute\Put;
 use Ostrel\Bridge\Doctrine\QueryFilter;
 use Ostrel\Bridge\Doctrine\QueryPaginator;
+use Ostrel\Pagination\CursorPage;
+use Ostrel\Pagination\CursorPagination;
 use Ostrel\Pagination\Page;
 use Ostrel\Pagination\Pagination;
 use Ostrel\Sorting\Sort;
@@ -168,8 +170,9 @@ final readonly class CrudGenerator
      */
     private static function list(CrudResource $resource, Imports $imports): array
     {
-        $page = $imports->add(Page::class);
-        $parameters = \sprintf('%s $pagination, %s $sort, #[%s] ', $imports->add(Pagination::class), $imports->add(Sort::class), $imports->add(MapFilter::class));
+        $page = $imports->add($resource->cursor ? CursorPage::class : Page::class);
+        $parameters = \sprintf('%s $pagination, %s $sort, #[%s] ', $imports->add($resource->cursor ? CursorPagination::class : Pagination::class), $imports->add(Sort::class), $imports->add(MapFilter::class));
+        $paginate = $resource->cursor ? 'paginateByCursor' : 'paginate';
         $filter = $imports->add($resource->dtos[CrudOperation::List->value]);
         $view = $imports->add($resource->view);
         $entity = self::entity($resource, $imports);
@@ -182,7 +185,7 @@ final readonly class CrudGenerator
                 \$query = \$this->entityManager->createQueryBuilder()->select('e')->from({$entity}::class, 'e');
                 \$this->queryFilter->apply(\$query, \$filter);
 
-                return \$this->queryPaginator->paginate(\$query, \$pagination, \$sort, {$view}::class);
+                return \$this->queryPaginator->{$paginate}(\$query, \$pagination, \$sort, {$view}::class);
                 PHP,
         ];
     }

@@ -119,7 +119,7 @@ final class TestKernel extends Kernel
             'no_instance' => $container->extension('ostrel', ['errors' => ['instance' => 'none']]),
             'small_pages' => $container->extension('ostrel', ['pagination' => ['items_per_page' => 5, 'max_items_per_page' => 20]]),
             'unlimited_pages' => $container->extension('ostrel', ['pagination' => ['max_items_per_page' => false]]),
-            'renamed_parameters' => $container->extension('ostrel', ['pagination' => ['page_parameter' => 'p', 'items_per_page_parameter' => 'size'], 'sorting' => ['parameter' => 'order']]),
+            'renamed_parameters' => $container->extension('ostrel', ['pagination' => ['page_parameter' => 'p', 'items_per_page_parameter' => 'size', 'cursor_parameter' => 'after'], 'sorting' => ['parameter' => 'order']]),
             'clashing_parameters' => $container->extension('ostrel', ['sorting' => ['parameter' => 'page']]),
             'invalid_pagination' => $container->extension('ostrel', ['pagination' => ['items_per_page' => 50, 'max_items_per_page' => 20]]),
             'invalid_openapi_path' => $container->extension('ostrel', ['openapi' => ['path' => 'openapi.json']]),

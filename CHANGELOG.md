@@ -4,11 +4,17 @@ The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows 
 
 ## [Unreleased]
 
+### Added
+
+- **Cursor pagination:** `#[GetList(pagination: 'cursor')]` routes receive a `CursorPagination` and return a `CursorPage`, with `first`, `prev` and `next` links and no total (ADR 0022). The cursor query parameter is set with `ostrel.pagination.cursor_parameter`.
+- **Doctrine bridge:** `QueryPaginator::paginateByCursor()` paginates a query by cursor. A cursor built for another sort gives a `400` problem.
+- `ostrel:make:crud --pagination=cursor` generates a list paginated by cursor.
+
 ### Changed
 
 - The public API is the one described by the user documentation. The other classes are marked `@internal` (ADR 0021).
 - `QueryPaginator` refuses a query that does not select its root entity, with a clear message: Doctrine cannot paginate it.
-- DoctrineBundle 3.1 is now the minimum version: 3.0 does not support Symfony 8. `symfony/translation-contracts` versions that trigger deprecations on PHP 8.4 are refused.
+- DoctrineBundle 3.1 is now the minimum version: 3.0 does not support Symfony 8. Doctrine ORM 3.7.6 is the minimum version: earlier 3.7 versions fail to paginate by cursor on a joined field. `symfony/translation-contracts` versions that trigger deprecations on PHP 8.4 are refused.
 
 ## [0.2.0] - 2026-12-10
 

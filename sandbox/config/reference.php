@@ -374,6 +374,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         max_items_per_page?: scalar|Param|null, // Largest page size a client may ask for; false removes the limit. // Default: 500
  *         page_parameter?: scalar|Param|null, // Query parameter holding the page number. // Default: "page"
  *         items_per_page_parameter?: scalar|Param|null, // Query parameter holding the page size. // Default: "itemsPerPage"
+ *         cursor_parameter?: scalar|Param|null, // Query parameter holding the cursor, on cursor routes. // Default: "cursor"
  *     },
  *     sorting?: array{
  *         parameter?: scalar|Param|null, // Query parameter holding the sort order, such as "-publishedAt,title". // Default: "sort"

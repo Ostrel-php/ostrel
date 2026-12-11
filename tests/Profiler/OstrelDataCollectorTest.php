@@ -116,6 +116,14 @@ final class OstrelDataCollectorTest extends KernelTestCase
         self::assertStringContainsString('title: "God Emperor of Dune"', self::dump($collector->getResult()['value'] ?? null));
     }
 
+    public function testCursorList(): void
+    {
+        $collection = self::profile('/lists/cursor?cursor=2')->getCollection();
+
+        self::assertNull($collection['pagination'] ?? null);
+        self::assertSame(['cursor' => '2', 'itemsPerPage' => 2, 'next' => true, 'previous' => true], $collection['cursor'] ?? null);
+    }
+
     public function testSortOrder(): void
     {
         self::assertSame(['title' => 'Ascending', 'year' => 'Descending'], self::profile('/lists/sorted?sort=title,-year')->getCollection()['sort'] ?? null);
@@ -247,6 +255,7 @@ final class OstrelDataCollectorTest extends KernelTestCase
         yield 'list on a DTO' => ['/dto/books?author=Herbert&page=2', null, ['#[GetList]', 'Declared on the DTO', '2 of 2', 'Herbert', 'God Emperor of Dune']];
         yield 'sorted list' => ['/lists/sorted?sort=title,-year', null, ['title (ascending), year (descending)']];
         yield 'list without pagination' => ['/lists/plain', null, ['Paginated', 'Applied sort']];
+        yield 'cursor list' => ['/lists/cursor', null, ['by cursor', 'none, first page', 'Next page']];
         yield 'mapped list' => ['/lists/mapped', null, ['Mapped to', 'BookOutput']];
         yield 'response' => ['/view/response', null, ['there is no result to serialize']];
         yield 'fixed format' => ['/view/fixed-format', null, ['fixed by the route']];

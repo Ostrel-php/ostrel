@@ -17,6 +17,8 @@ use Ostrel\Attribute\GetList;
 use Ostrel\Attribute\MapFilter;
 use Ostrel\Attribute\Patch;
 use Ostrel\Attribute\Post;
+use Ostrel\Pagination\CursorPage;
+use Ostrel\Pagination\CursorPagination;
 use Ostrel\Pagination\Page;
 use Ostrel\Pagination\Pagination;
 use Ostrel\Sorting\Sort;
@@ -90,6 +92,15 @@ final class LibraryController
     public function summary(): ?LibraryBook
     {
         return random_int(0, 1) ? new LibraryBook('Dune', 1965, LibraryFormat::Paperback) : null;
+    }
+
+    /**
+     * @return CursorPage<LibraryBook>
+     */
+    #[GetList('/library/feed', name: 'library_feed', pagination: 'cursor')]
+    public function feed(CursorPagination $pagination): CursorPage
+    {
+        return new CursorPage([], $pagination);
     }
 
     /**

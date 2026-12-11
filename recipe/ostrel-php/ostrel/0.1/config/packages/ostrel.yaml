@@ -31,6 +31,7 @@ ostrel:
     #     max_items_per_page: 500
     #     page_parameter: page
     #     items_per_page_parameter: itemsPerPage
+    #     cursor_parameter: cursor
 
     # sorting:
     #     parameter: sort

@@ -159,7 +159,7 @@ final class ListTest extends KernelTestCase
     public function testPaginationIsOnlyAvailableOnPaginatedLists(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('is only available on paginated #[GetList] routes');
+        $this->expectExceptionMessage('is only available on #[GetList] routes paginated by page number');
 
         self::request('/lists/pagination-outside-list');
     }

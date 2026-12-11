@@ -79,7 +79,7 @@ final class OstrelBundle extends AbstractBundle
     {
         $definition->rootNode()
             ->validate()
-                ->ifTrue(static fn (array $config): bool => 3 !== \count(array_unique(self::reservedParameters($config))))
+                ->ifTrue(static fn (array $config): bool => 4 !== \count(array_unique(self::reservedParameters($config))))
                 ->thenInvalid('The pagination and sorting query parameters must have different names.')
             ->end()
             ->validate()
@@ -134,6 +134,11 @@ final class OstrelBundle extends AbstractBundle
                             ->info('Query parameter holding the page size.')
                             ->cannotBeEmpty()
                             ->defaultValue('itemsPerPage')
+                        ->end()
+                        ->scalarNode('cursor_parameter')
+                            ->info('Query parameter holding the cursor, on cursor routes.')
+                            ->cannotBeEmpty()
+                            ->defaultValue('cursor')
                         ->end()
                     ->end()
                 ->end()
@@ -211,7 +216,7 @@ final class OstrelBundle extends AbstractBundle
     /**
      * @param array{
      *     view: array{enabled: bool, formats: non-empty-list<string>},
-     *     pagination: array{items_per_page: int, max_items_per_page: int|false, page_parameter: string, items_per_page_parameter: string},
+     *     pagination: array{items_per_page: int, max_items_per_page: int|false, page_parameter: string, items_per_page_parameter: string, cursor_parameter: string},
      *     sorting: array{parameter: string},
      *     errors: array{enabled: bool, paths: list<string>, instance: 'uuid'|'none'},
      *     openapi: array{enabled: bool, path: string|null, info: array{title: string, version: string, description: string|null}},
@@ -249,6 +254,7 @@ final class OstrelBundle extends AbstractBundle
                 $config['pagination']['max_items_per_page'],
                 $config['pagination']['page_parameter'],
                 $config['pagination']['items_per_page_parameter'],
+                $config['pagination']['cursor_parameter'],
             ]);
 
         $services->set('ostrel.pagination.value_resolver', PaginationValueResolver::class)
@@ -351,7 +357,7 @@ final class OstrelBundle extends AbstractBundle
     /**
      * @param array{
      *     view: array{enabled: bool, formats: non-empty-list<string>},
-     *     pagination: array{items_per_page: int, max_items_per_page: int|false, page_parameter: string, items_per_page_parameter: string},
+     *     pagination: array{items_per_page: int, max_items_per_page: int|false, page_parameter: string, items_per_page_parameter: string, cursor_parameter: string},
      *     sorting: array{parameter: string},
      *     errors: array{enabled: bool},
      *     openapi: array{path: string|null, info: array{title: string, version: string, description: string|null}},
@@ -476,6 +482,7 @@ final class OstrelBundle extends AbstractBundle
         return array_map(static fn (mixed $name): string => \is_scalar($name) ? (string) $name : '', [
             $pagination['page_parameter'] ?? 'page',
             $pagination['items_per_page_parameter'] ?? 'itemsPerPage',
+            $pagination['cursor_parameter'] ?? 'cursor',
             $sorting['parameter'] ?? 'sort',
         ]);
     }

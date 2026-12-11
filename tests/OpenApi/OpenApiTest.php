@@ -88,6 +88,21 @@ final class OpenApiTest extends KernelTestCase
         self::assertArrayHasKey('Link', self::arrayAt($response, 'headers'));
     }
 
+    public function testCursorCollection(): void
+    {
+        $operation = self::operation('/library/feed', 'get');
+        $parameters = array_column(self::arrayAt($operation, 'parameters'), null, 'name');
+        $schema = self::arrayAt($operation, 'responses', '200', 'content', 'application/json', 'schema');
+
+        self::assertSame(['cursor', 'itemsPerPage'], array_keys($parameters));
+        self::assertSame(['type' => 'string', 'minLength' => 1], self::at($parameters, 'cursor', 'schema'));
+        self::assertSame(['items', 'pagination', 'links'], self::at($schema, 'required'));
+        self::assertSame(['$ref' => '#/components/schemas/CursorCollectionPagination'], self::at($schema, 'properties', 'pagination'));
+        self::assertSame(['itemsPerPage'], array_keys(self::arrayAt(self::document(), 'components', 'schemas', 'CursorCollectionPagination', 'properties')));
+        self::assertSame(['self', 'first', 'prev', 'next'], array_keys(self::arrayAt(self::document(), 'components', 'schemas', 'CursorCollectionLinks', 'properties')));
+        self::assertArrayHasKey('400', self::arrayAt($operation, 'responses'));
+    }
+
     public function testCollectionWithoutPagination(): void
     {
         $operation = self::operation('/library/genres', 'get');

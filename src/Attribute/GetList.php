@@ -37,7 +37,7 @@ final class GetList extends HttpMethodRoute
      * @param string|DeprecatedAlias|(string|DeprecatedAlias)[] $alias
      * @param class-string|null                                 $handler      Invokable class handling a route declared on an input DTO
      * @param int|null                                          $status       Status code of the response, see ADR 0009
-     * @param bool                                              $pagination   Whether the collection is paginated
+     * @param bool|'cursor'                                     $pagination   Whether the collection is paginated, by page number or by cursor (ADR 0022)
      * @param int|null                                          $itemsPerPage Default page size of the route, the global setting when null
      * @param list<string>                                      $sortable     Fields the client may sort on, see ADR 0013
      * @param string|null                                       $defaultSort  Sort order when the client gives none, such as "-publishedAt,title"
@@ -61,11 +61,16 @@ final class GetList extends HttpMethodRoute
         string|DeprecatedAlias|array $alias = [],
         ?string $handler = null,
         ?int $status = null,
-        public bool $pagination = true,
+        public bool|string $pagination = true,
         public ?int $itemsPerPage = null,
         public array $sortable = [],
         public ?string $defaultSort = null,
     ) {
+        // For callers without static analysis
+        if (\is_string($pagination) && 'cursor' !== $pagination) { // @phpstan-ignore booleanAnd.alwaysFalse, notIdentical.alwaysFalse
+            throw new \InvalidArgumentException(\sprintf('The pagination of a #[GetList] route must be true, false or "cursor", "%s" given.', $pagination));
+        }
+
         if (null !== $itemsPerPage && $itemsPerPage < 1) {
             throw new \InvalidArgumentException(\sprintf('The page size of a #[GetList] route must be a positive integer, %d given.', $itemsPerPage));
         }

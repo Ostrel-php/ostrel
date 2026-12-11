@@ -76,7 +76,7 @@
 - [x] Backward compatibility check in CI, against the last tag
 - [x] CI job with the lowest dependency versions
 - [ ] Upgrade guide (`UPGRADE-x.0.md`) and "Deprecated" section in the changelog
-- [ ] Cursor pagination in the Doctrine bridge (deferred by [ADR 0011](adr/0011-collections-and-pagination.md))
+- [x] Cursor pagination ([ADR 0022](adr/0022-cursor-pagination.md), deferred by [ADR 0011](adr/0011-collections-and-pagination.md))
 - [ ] Cookbook: authentication, API versioning, file uploads
 - [ ] Release 0.3.0
 - [ ] Release 1.0.0, when the API is ready

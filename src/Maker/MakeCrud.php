@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Ostrel\Maker;
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use Doctrine\ORM\Mapping\ClassMetadata as ORMClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Ostrel\Attribute\GetList;
@@ -38,6 +39,8 @@ final class MakeCrud extends AbstractMaker
 {
     private const array STYLES = ['controller', 'dto'];
 
+    private const array PAGINATIONS = ['page', 'cursor'];
+
     public function __construct(
         private readonly FieldProvider $fieldProvider,
         private readonly DtoGenerator $dtoGenerator,
@@ -62,6 +65,7 @@ final class MakeCrud extends AbstractMaker
             ->addArgument('entity', InputArgument::OPTIONAL, 'Entity to expose (e.g. <fg=yellow>Book</>)')
             ->addOption('style', null, InputOption::VALUE_REQUIRED, 'Where the routes are declared: controller, dto', suggestedValues: self::STYLES)
             ->addOption('path', null, InputOption::VALUE_REQUIRED, 'Path of the collection')
+            ->addOption('pagination', null, InputOption::VALUE_REQUIRED, 'Pagination of the list: page, cursor', 'page', self::PAGINATIONS)
             ->setHelp(<<<'HELP'
                 The <info>%command.name%</info> command creates the API of a Doctrine entity: list, read, create, replace, partial update and delete.
 
@@ -70,6 +74,10 @@ final class MakeCrud extends AbstractMaker
                 By default, the routes are the methods of a controller. Use <comment>--style=dto</comment> to declare them on the DTOs, with a handler per route:
 
                   <info>php %command.full_name% Book --style=dto</info>
+
+                The list is paginated by page number. Use <comment>--pagination=cursor</comment> to paginate it by cursor; nullable fields are then not sortable:
+
+                  <info>php %command.full_name% Book --pagination=cursor</info>
                 HELP);
     }
 
@@ -93,6 +101,11 @@ final class MakeCrud extends AbstractMaker
             throw new InvalidArgumentException(\sprintf('The style must be one of: %s.', implode(', ', self::STYLES)));
         }
 
+        $pagination = $input->getOption('pagination');
+        if (!\in_array($pagination, self::PAGINATIONS, true)) {
+            throw new InvalidArgumentException(\sprintf('The pagination must be one of: %s.', implode(', ', self::PAGINATIONS)));
+        }
+
         $prefix = $generator->getRootNamespace().'\Entity\\';
         $relativeName = str_starts_with($entity, $prefix) ? substr($entity, \strlen($prefix)) : Str::getShortClassName($entity);
 
@@ -112,7 +125,7 @@ final class MakeCrud extends AbstractMaker
             throw new InvalidArgumentException(\sprintf('The entity "%s" needs properties that can be read and written, with a supported type.', $entity));
         }
 
-        $resource = self::resource($entity, $path, $metadata, $filterFields, $generator->getRootNamespace(), $relativeName);
+        $resource = self::resource($entity, $path, $metadata, $filterFields, $generator->getRootNamespace(), $relativeName, 'cursor' === $pagination);
         $handlers = [];
         if ('dto' === $style) {
             $shortName = Str::getShortClassName($entity);
@@ -156,8 +169,9 @@ final class MakeCrud extends AbstractMaker
      * @param class-string          $entity
      * @param ClassMetadata<object> $metadata
      * @param non-empty-list<Field> $filterFields
+     * @param bool                  $cursor       Whether the list is paginated by cursor: rows with NULL in a sorted column would be skipped (ADR 0022)
      */
-    private static function resource(string $entity, string $path, ClassMetadata $metadata, array $filterFields, string $rootNamespace, string $relativeName): CrudResource
+    private static function resource(string $entity, string $path, ClassMetadata $metadata, array $filterFields, string $rootNamespace, string $relativeName, bool $cursor): CrudResource
     {
         $identifiers = $metadata->getIdentifierFieldNames();
         $identifier = $identifiers[0] ?? null;
@@ -173,7 +187,10 @@ final class MakeCrud extends AbstractMaker
             $path,
             $identifier,
             \in_array($metadata->getTypeOfField($identifier), ['integer', 'smallint', 'bigint'], true) ? '<\d+>' : '',
-            array_values(array_unique([$identifier, ...array_map(static fn (Field $field): string => $field->name, $filterFields)])),
+            array_values(array_unique([$identifier, ...array_map(
+                static fn (Field $field): string => $field->name,
+                $cursor ? array_filter($filterFields, static fn (Field $field): bool => !$metadata instanceof ORMClassMetadata || !$metadata->isNullable($field->name)) : $filterFields,
+            )])),
             [
                 CrudOperation::List->value => \sprintf('%s\Filter\%sFilter', $rootNamespace, $relativeName),
                 CrudOperation::Create->value => $dto.'Create'.$shortName,
@@ -181,6 +198,7 @@ final class MakeCrud extends AbstractMaker
                 CrudOperation::Update->value => $dto.'Update'.$shortName,
             ],
             $dto.$shortName.'View',
+            $cursor,
         );
     }
 

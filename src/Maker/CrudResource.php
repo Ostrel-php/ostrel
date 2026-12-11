@@ -25,6 +25,7 @@ final readonly class CrudResource
      * @param non-empty-list<string>                 $sortable
      * @param array<value-of<CrudOperation>, string> $dtos        Full names of the input DTOs and of the filter, by operation
      * @param string                                 $view        Full name of the output DTO
+     * @param bool                                   $cursor      Whether the list is paginated by cursor (ADR 0022)
      */
     public function __construct(
         public string $entity,
@@ -34,6 +35,7 @@ final readonly class CrudResource
         public array $sortable,
         public array $dtos,
         public string $view,
+        public bool $cursor = false,
     ) {
     }
 
@@ -61,6 +63,6 @@ final readonly class CrudResource
      */
     public function listArguments(): string
     {
-        return \sprintf("sortable: ['%s'], defaultSort: '%s'", implode("', '", $this->sortable), $this->identifier);
+        return \sprintf("%ssortable: ['%s'], defaultSort: '%s'", $this->cursor ? "pagination: 'cursor', " : '', implode("', '", $this->sortable), $this->identifier);
     }
 }

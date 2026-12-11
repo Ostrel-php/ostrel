@@ -15,6 +15,8 @@ use Ostrel\Attribute\HttpMethodRoute;
 use Ostrel\Error\ProblemScope;
 use Ostrel\Error\ProblemSource;
 use Ostrel\Pagination\ArgumentResolver\PaginationValueResolver;
+use Ostrel\Pagination\CursorPage;
+use Ostrel\Pagination\CursorPagination;
 use Ostrel\Pagination\Page;
 use Ostrel\Pagination\Pagination;
 use Ostrel\Sorting\Sort;
@@ -48,9 +50,10 @@ use Symfony\Component\VarDumper\Cloner\VarCloner;
  * @phpstan-type StatusData array{code: int, source: string, error: bool}
  * @phpstan-type ResultData array{type: string, map: string|null, value: Data}
  * @phpstan-type PaginationData array{page: int, itemsPerPage: int, totalItems: int|null, totalPages: int|null}
- * @phpstan-type CollectionData array{pagination: PaginationData|null, sort: array<string, string>|null, filters: array<string, Data>}
+ * @phpstan-type CursorData array{cursor: string|null, itemsPerPage: int, next: bool|null, previous: bool|null}
+ * @phpstan-type CollectionData array{pagination: PaginationData|null, cursor: CursorData|null, sort: array<string, string>|null, filters: array<string, Data>}
  * @phpstan-type ProblemData array{members: array<string, string>, exception: string, statusOrigin: string}
- * @phpstan-type Captured array{result?: ResultData, pagination?: PaginationData, sort?: array<string, string>, filters?: array<string, Data>, exception?: \Throwable}
+ * @phpstan-type Captured array{result?: ResultData, pagination?: PaginationData, cursor?: CursorData, sort?: array<string, string>, filters?: array<string, Data>, exception?: \Throwable}
  *
  * @internal
  */
@@ -137,6 +140,9 @@ final class OstrelDataCollector extends AbstractDataCollector implements EventSu
         ];
         if ($result instanceof Page) {
             $captured['pagination'] = self::pagination($result->pagination, $result->totalItems, $result->totalPages());
+        }
+        if ($result instanceof CursorPage) {
+            $captured['cursor'] = self::cursor($result->pagination, null !== $result->next, null !== $result->previous);
         }
 
         $this->captured[$request] = $captured;
@@ -335,6 +341,7 @@ final class OstrelDataCollector extends AbstractDataCollector implements EventSu
 
         return [
             'pagination' => $captured['pagination'] ?? ($pagination instanceof Pagination ? self::pagination($pagination) : null),
+            'cursor' => $captured['cursor'] ?? ($pagination instanceof CursorPagination ? self::cursor($pagination) : null),
             'sort' => $captured['sort'] ?? null,
             'filters' => $captured['filters'] ?? [],
         ];
@@ -346,6 +353,14 @@ final class OstrelDataCollector extends AbstractDataCollector implements EventSu
     private static function pagination(Pagination $pagination, ?int $totalItems = null, ?int $totalPages = null): array
     {
         return ['page' => $pagination->page, 'itemsPerPage' => $pagination->itemsPerPage, 'totalItems' => $totalItems, 'totalPages' => $totalPages];
+    }
+
+    /**
+     * @return CursorData
+     */
+    private static function cursor(CursorPagination $pagination, ?bool $next = null, ?bool $previous = null): array
+    {
+        return ['cursor' => $pagination->cursor, 'itemsPerPage' => $pagination->itemsPerPage, 'next' => $next, 'previous' => $previous];
     }
 
     /**

@@ -89,7 +89,7 @@ final class HttpMethodRouteTest extends KernelTestCase
     public function testGetListConstructorMirrorsTheHttpMethodRouteConstructor(): void
     {
         $expected = self::describeParameters(HttpMethodRoute::class);
-        $expected[] = 'pagination: bool = true';
+        $expected[] = 'pagination: string|bool = true';
         $expected[] = 'itemsPerPage: ?int = NULL';
         $expected[] = "sortable: array = array (\n)";
         $expected[] = 'defaultSort: ?string = NULL';

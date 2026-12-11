@@ -246,6 +246,33 @@ final class MakeCrudTest extends MakerTestCase
             PHP);
     }
 
+    public function testCursorList(): void
+    {
+        $this->writeEntity();
+        $this->make('ostrel:make:crud', ['entity' => 'Book', '--path' => '/books', '--pagination' => 'cursor']);
+        $this->createSchema();
+        $this->assertStaticAnalysisPasses('src/Controller', 'src/Dto', 'src/Filter');
+
+        $controller = (string) file_get_contents($this->directory.'/src/Controller/BookController.php');
+        // Rows with NULL in a sorted column would be skipped: the nullable subtitle is not sortable
+        self::assertStringContainsString("#[GetList('', pagination: 'cursor', sortable: ['id', 'title', 'genre', 'publishedAt', 'views'], defaultSort: 'id')]", $controller);
+        self::assertStringContainsString('return $this->queryPaginator->paginateByCursor($query, $pagination, $sort, BookView::class);', $controller);
+
+        $book = ['genre' => 'novel', 'publishedAt' => '1965-08-01T00:00:00+00:00', 'tags' => [], 'page' => 412];
+        foreach (['Dune', 'Hyperion', 'Ubik'] as $title) {
+            self::assertSame(201, $this->call('POST', '/books', ['title' => $title] + $book)[0]);
+        }
+
+        [, $first] = $this->call('GET', '/books?sort=-title&itemsPerPage=2');
+        self::assertSame(['Ubik', 'Hyperion'], array_column(self::arrayOf($first['items'] ?? null), 'title'));
+        self::assertSame(['itemsPerPage' => 2], $first['pagination'] ?? null);
+        $next = self::arrayOf($first['links'] ?? null)['next'] ?? null;
+        self::assertIsString($next);
+        self::assertSame(['Dune'], $this->titles($next));
+        self::assertSame(400, $this->call('GET', str_replace('sort=-title', 'sort=title', $next))[0]);
+        self::assertSame(400, $this->call('GET', '/books?sort=subtitle')[0]);
+    }
+
     public function testExistingFilesAreKeptAndNothingIsWritten(): void
     {
         $this->writeEntity();
@@ -271,6 +298,7 @@ final class MakeCrudTest extends MakerTestCase
         yield 'unknown class' => [['entity' => 'Unknown'], 'The class "Unknown" does not exist.'];
         yield 'not an entity' => [['entity' => \stdClass::class], 'is not a Doctrine entity'];
         yield 'unknown style' => [['entity' => 'Book', '--style' => 'other'], 'The style must be one of: controller, dto.'];
+        yield 'unknown pagination' => [['entity' => 'Book', '--pagination' => 'offset'], 'The pagination must be one of: page, cursor.'];
         yield 'invalid path' => [['entity' => 'Book', '--path' => '/books/'], 'The path of the collection must start with "/"'];
     }
 
@@ -319,6 +347,16 @@ final class MakeCrudTest extends MakerTestCase
         self::assertTrue(null === $body || \is_array($body));
 
         return [$response->getStatusCode(), $body];
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function arrayOf(mixed $value): array
+    {
+        self::assertIsArray($value);
+
+        return $value;
     }
 
     /**

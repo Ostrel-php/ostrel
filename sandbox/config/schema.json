@@ -1430,6 +1430,11 @@
                                 "$ref": "#/$defs/types/scalar",
                                 "default": "itemsPerPage",
                                 "description": "Query parameter holding the page size."
+                            },
+                            "cursor_parameter": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "cursor",
+                                "description": "Query parameter holding the cursor, on cursor routes."
                             }
                         },
                         "additionalProperties": false,
@@ -1437,7 +1442,8 @@
                             "items_per_page": 30,
                             "max_items_per_page": 500,
                             "page_parameter": "page",
-                            "items_per_page_parameter": "itemsPerPage"
+                            "items_per_page_parameter": "itemsPerPage",
+                            "cursor_parameter": "cursor"
                         }
                     },
                     "sorting": {

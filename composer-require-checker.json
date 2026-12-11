@@ -14,6 +14,8 @@
         "Doctrine\\ORM\\Query\\Expr\\OrderBy",
         "Doctrine\\ORM\\Query\\Expr\\Select",
         "Doctrine\\ORM\\QueryBuilder",
+        "Doctrine\\ORM\\Tools\\Pagination\\CursorPaginator",
+        "Doctrine\\ORM\\Tools\\Pagination\\Exception\\InvalidCursor",
         "Doctrine\\ORM\\Tools\\Pagination\\OffsetPaginator",
         "Doctrine\\ORM\\Tools\\Pagination\\Window",
         "Doctrine\\Persistence\\ManagerRegistry",

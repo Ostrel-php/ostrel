@@ -83,7 +83,7 @@
                     {% endif %}
                     <tr><th scope="row">{{ route.dto ? 'Handler' : 'Controller' }}</th><td><code>{{ route.controller }}</code></td></tr>
                     {% if route.list %}
-                        <tr><th scope="row">Paginated</th><td>{{ route.list.pagination ? 'yes' : 'no' }}</td></tr>
+                        <tr><th scope="row">Paginated</th><td>{{ route.list.pagination is same as('cursor') ? 'by cursor' : (route.list.pagination ? 'by page number' : 'no') }}</td></tr>
                         {% if route.list.pagination %}
                             <tr><th scope="row">Page size of the route</th><td>{{ route.list.itemsPerPage ?? 'global setting' }}</td></tr>
                         {% endif %}
@@ -124,6 +124,14 @@
                         <tr><th scope="row">Page</th><td>{{ collection.pagination.page }}{% if collection.pagination.totalPages is not null %} of {{ collection.pagination.totalPages }}{% endif %}</td></tr>
                         <tr><th scope="row">Page size</th><td>{{ collection.pagination.itemsPerPage }}</td></tr>
                         <tr><th scope="row">Total items</th><td>{{ collection.pagination.totalItems ?? 'not counted' }}</td></tr>
+                    {% endif %}
+                    {% if collection.cursor %}
+                        <tr><th scope="row">Cursor</th><td>{% if collection.cursor.cursor is not null %}<code>{{ collection.cursor.cursor }}</code>{% else %}none, first page{% endif %}</td></tr>
+                        <tr><th scope="row">Page size</th><td>{{ collection.cursor.itemsPerPage }}</td></tr>
+                        {% if collection.cursor.next is not null %}
+                            <tr><th scope="row">Next page</th><td>{{ collection.cursor.next ? 'yes' : 'no' }}</td></tr>
+                            <tr><th scope="row">Previous page</th><td>{{ collection.cursor.previous ? 'yes' : 'no' }}</td></tr>
+                        {% endif %}
                     {% endif %}
                     <tr>
                         <th scope="row">Applied sort</th>

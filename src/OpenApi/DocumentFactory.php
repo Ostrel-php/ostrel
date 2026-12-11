@@ -191,7 +191,7 @@ final readonly class DocumentFactory
         $list = $defaults[GetList::LIST_DEFAULT] ?? null;
         if (\is_array($list)) {
             $parameters = [...$parameters, ...$this->listParameters($list)];
-            if (true === ($list['pagination'] ?? true) || [] !== ($list['sortable'] ?? [])) {
+            if (false !== ($list['pagination'] ?? true) || [] !== ($list['sortable'] ?? [])) {
                 $problems[Response::HTTP_BAD_REQUEST][] = $generic;
             }
         }
@@ -279,7 +279,7 @@ final readonly class DocumentFactory
             $item = null !== $map ? $schemas->forClass($map) : $schemas->forType(self::itemType($type));
             $status ??= Response::HTTP_OK;
 
-            return [(string) $status => $this->collectionResponse($status, $item, true === ($list['pagination'] ?? true), $formats, $context)];
+            return [(string) $status => $this->collectionResponse($status, $item, $list['pagination'] ?? true, $formats, $context)];
         }
 
         $base = $type instanceof NullableType ? $type->getWrappedType() : $type;
@@ -311,16 +311,31 @@ final readonly class DocumentFactory
 
     /**
      * @param array<string, mixed>|\stdClass $item
+     * @param mixed                          $pagination Pagination mode of the route: true, false or "cursor"
      * @param list<string>                   $formats
      *
      * @return array<string, mixed>
      */
-    private function collectionResponse(int $status, array|\stdClass $item, bool $paginated, array $formats, OperationContext $context): array
+    private function collectionResponse(int $status, array|\stdClass $item, mixed $pagination, array $formats, OperationContext $context): array
     {
         $schema = ['type' => 'object', 'properties' => ['items' => ['type' => 'array', 'items' => $item]], 'required' => ['items']];
         $response = ['description' => Response::$statusTexts[$status] ?? 'Response'];
 
-        if ($paginated) {
+        $link = ['type' => 'string', 'format' => 'uri-reference'];
+        if ('cursor' === $pagination) {
+            $schema['properties']['pagination'] = $context->schemas->define('CursorCollectionPagination', [
+                'type' => 'object',
+                'properties' => ['itemsPerPage' => ['type' => 'integer', 'minimum' => 1]],
+                'required' => ['itemsPerPage'],
+            ]);
+            $schema['properties']['links'] = $context->schemas->define('CursorCollectionLinks', [
+                'type' => 'object',
+                'properties' => ['self' => $link, 'first' => $link, 'prev' => $link, 'next' => $link],
+                'required' => ['self', 'first'],
+            ]);
+            $schema['required'] = ['items', 'pagination', 'links'];
+            $response['headers'] = ['Link' => ['description' => 'RFC 8288 links to the first, previous and next pages.', 'schema' => ['type' => 'string']]];
+        } elseif (true === $pagination) {
             $schema['properties']['pagination'] = $context->schemas->define('CollectionPagination', [
                 'type' => 'object',
                 'properties' => [
@@ -331,7 +346,6 @@ final readonly class DocumentFactory
                 ],
                 'required' => ['page', 'itemsPerPage'],
             ]);
-            $link = ['type' => 'string', 'format' => 'uri-reference'];
             $schema['properties']['links'] = $context->schemas->define('CollectionLinks', [
                 'type' => 'object',
                 'properties' => ['self' => $link, 'first' => $link, 'prev' => $link, 'next' => $link, 'last' => $link],
@@ -448,10 +462,17 @@ final readonly class DocumentFactory
     {
         $parameters = [];
 
-        if (true === ($list['pagination'] ?? true)) {
+        $mode = $list['pagination'] ?? true;
+        if (false !== $mode) {
             $itemsPerPage = \is_int($list['itemsPerPage'] ?? null) ? $list['itemsPerPage'] : $this->pagination->itemsPerPage;
             $max = $this->pagination->maxItemsPerPage;
-            $parameters[] = [
+            $parameters[] = 'cursor' === $mode ? [
+                'name' => $this->pagination->cursorParameter,
+                'in' => 'query',
+                'required' => false,
+                'description' => 'Opaque position given by the links of the previous response; the first page without it.',
+                'schema' => ['type' => 'string', 'minLength' => 1],
+            ] : [
                 'name' => $this->pagination->pageParameter,
                 'in' => 'query',
                 'required' => false,

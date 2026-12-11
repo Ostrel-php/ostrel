@@ -25,6 +25,7 @@ final readonly class PaginationSettings
         public int|false $maxItemsPerPage = 500,
         public string $pageParameter = 'page',
         public string $itemsPerPageParameter = 'itemsPerPage',
+        public string $cursorParameter = 'cursor',
     ) {
     }
 }

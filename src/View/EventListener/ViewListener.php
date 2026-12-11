@@ -83,7 +83,7 @@ final readonly class ViewListener implements EventSubscriberInterface
         // Collection routes answer with an envelope (ADR 0011)
         $list = $request->attributes->get(GetList::LIST_DEFAULT);
         if (\is_array($list)) {
-            [$result, $linkHeaders] = $this->collections->build($result, false !== ($list['pagination'] ?? true), $map, $request);
+            [$result, $linkHeaders] = $this->collections->build($result, $list['pagination'] ?? true, $map, $request);
             // The Symfony listener serializes the controller result of the event
             $event->setControllerResult($result);
             $headers += $linkHeaders;

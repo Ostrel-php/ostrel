@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Ostrel\Pagination\ArgumentResolver;
 
 use Ostrel\Attribute\GetList;
+use Ostrel\Pagination\CursorPagination;
 use Ostrel\Pagination\Exception\InvalidPaginationException;
 use Ostrel\Pagination\Pagination;
 use Ostrel\Pagination\PaginationSettings;
@@ -19,7 +20,7 @@ use Symfony\Component\HttpKernel\Controller\ValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
 
 /**
- * Resolves the Pagination argument of paginated #[GetList] routes (ADR 0011).
+ * Resolves the Pagination and CursorPagination arguments of paginated #[GetList] routes (ADR 0011, ADR 0022).
  *
  * @internal
  */
@@ -36,21 +37,25 @@ final readonly class PaginationValueResolver implements ValueResolverInterface
     }
 
     /**
-     * @return iterable<Pagination>
+     * @return iterable<Pagination|CursorPagination>
      */
     public function resolve(Request $request, ArgumentMetadata $argument): iterable
     {
-        if (Pagination::class !== $argument->getType()) {
+        $type = $argument->getType();
+        if (Pagination::class !== $type && CursorPagination::class !== $type) {
             return [];
         }
 
         $list = $request->attributes->get(GetList::LIST_DEFAULT);
-        if (!\is_array($list) || true !== ($list['pagination'] ?? false)) {
-            throw new \LogicException(\sprintf('The argument "$%s" of type "%s" is only available on paginated #[GetList] routes.', $argument->getName(), Pagination::class));
+        $mode = \is_array($list) ? ($list['pagination'] ?? true) : false;
+        if (Pagination::class === $type && true !== $mode) {
+            throw new \LogicException(\sprintf('The argument "$%s" of type "%s" is only available on #[GetList] routes paginated by page number.', $argument->getName(), Pagination::class));
+        }
+        if (CursorPagination::class === $type && 'cursor' !== $mode) {
+            throw new \LogicException(\sprintf('The argument "$%s" of type "%s" is only available on #[GetList] routes paginated by cursor: use "pagination: \'cursor\'".', $argument->getName(), CursorPagination::class));
         }
 
         $query = $request->query->all();
-        $page = self::positiveInteger($query, $this->settings->pageParameter) ?? 1;
         $itemsPerPage = self::positiveInteger($query, $this->settings->itemsPerPageParameter)
             ?? (\is_int($list['itemsPerPage'] ?? null) ? $list['itemsPerPage'] : $this->settings->itemsPerPage);
 
@@ -58,15 +63,43 @@ final readonly class PaginationValueResolver implements ValueResolverInterface
             $itemsPerPage = min($itemsPerPage, $this->settings->maxItemsPerPage);
         }
 
-        // The offset would not be an integer
-        if ($page > intdiv(\PHP_INT_MAX, $itemsPerPage)) {
-            throw new InvalidPaginationException(\sprintf('The query parameter "%s" is too large.', $this->settings->pageParameter));
-        }
-
-        $pagination = new Pagination($page, $itemsPerPage);
+        $pagination = CursorPagination::class === $type
+            ? new CursorPagination(self::cursor($query, $this->settings->cursorParameter), $itemsPerPage)
+            : self::page($query, $this->settings->pageParameter, $itemsPerPage);
         $request->attributes->set(self::PAGINATION_ATTRIBUTE, $pagination);
 
         return [$pagination];
+    }
+
+    /**
+     * @param array<array-key, mixed> $query
+     */
+    private static function page(array $query, string $parameter, int $itemsPerPage): Pagination
+    {
+        $page = self::positiveInteger($query, $parameter) ?? 1;
+
+        // The offset would not be an integer
+        if ($page > intdiv(\PHP_INT_MAX, $itemsPerPage)) {
+            throw new InvalidPaginationException(\sprintf('The query parameter "%s" is too large.', $parameter));
+        }
+
+        return new Pagination($page, $itemsPerPage);
+    }
+
+    /**
+     * @param array<array-key, mixed> $query
+     */
+    private static function cursor(array $query, string $parameter): ?string
+    {
+        if (!\array_key_exists($parameter, $query)) {
+            return null;
+        }
+
+        if (!\is_string($query[$parameter]) || '' === $query[$parameter]) {
+            throw new InvalidPaginationException(\sprintf('The query parameter "%s" must be a non-empty string.', $parameter));
+        }
+
+        return $query[$parameter];
     }
 
     /**
