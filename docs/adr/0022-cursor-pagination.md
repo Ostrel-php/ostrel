@@ -42,7 +42,7 @@ They are distinct from `Pagination` and `Page`, whose shape is covered by the co
 
 ### Query parameters
 
-- `cursor`, renamable with `ostrel.pagination.cursor_parameter`. It is reserved, like `page`.
+- `cursor`, renamable with `ostrel.pagination.cursor_parameter`. It is reserved on cursor routes, like `page` on the others: a filter DTO of a route paginated by page number may still have a `cursor` property.
 - `itemsPerPage`, with the same default, maximum and errors as page numbers.
 - A cursor that is not a string gives a `400` problem.
 

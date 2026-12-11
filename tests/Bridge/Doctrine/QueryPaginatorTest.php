@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace Ostrel\Tests\Bridge\Doctrine;
 
+use Composer\InstalledVersions;
 use Doctrine\ORM\QueryBuilder;
 use Ostrel\Bridge\Doctrine\QueryPaginator;
 use Ostrel\Pagination\Page;
@@ -139,9 +140,24 @@ final class QueryPaginatorTest extends DoctrineTestCase
     public function testRootEntityMustBeSelected(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('The query must select its root entity "n" to be paginated.');
+        $this->expectExceptionMessage('The query must select its root entity "n" to be counted: select it, or pass "count: false"');
 
         $this->paginator->paginate($this->novels()->select('n.id', 'n.title'), new Pagination());
+    }
+
+    public function testQueryWithoutRootEntityIsPaginatedWithoutCount(): void
+    {
+        // Before 3.8, OffsetPaginator always counts
+        if (version_compare(InstalledVersions::getVersion('doctrine/orm') ?? '0', '3.8.0', '<')) {
+            self::markTestSkipped('Doctrine ORM 3.8 or later is needed.');
+        }
+
+        $scalars = $this->paginator->paginate($this->novels()->select('n.id', 'n.title'), new Pagination(1, 2), count: false);
+        $views = $this->paginator->paginate($this->novels()->select('NEW '.NovelView::class.'(n.id, n.title)'), new Pagination(1, 2), count: false);
+
+        self::assertSame([['id' => 1, 'title' => 'Dune'], ['id' => 2, 'title' => 'Foundation']], $scalars->items);
+        self::assertEquals([new NovelView(1, 'Dune'), new NovelView(2, 'Foundation')], $views->items);
+        self::assertNull($views->totalItems);
     }
 
     private function novels(): QueryBuilder

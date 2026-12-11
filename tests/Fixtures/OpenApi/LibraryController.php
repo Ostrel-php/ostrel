@@ -29,6 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\HttpKernel\Attribute\Serialize;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Validator\Constraints\File;
 
 #[ApiDoc(tags: ['Library'])]
@@ -101,6 +103,7 @@ final class LibraryController
      * @param list<UploadedFile> $pages
      */
     #[Post('/library/books/{id}/cover', name: 'library_cover_upload', status: 201)]
+    #[ApiDoc(problems: [UnauthorizedHttpException::class, MethodNotAllowedHttpException::class])]
     public function uploadCover(
         int $id,
         #[MapUploadedFile(new File(mimeTypes: ['image/png', 'image/jpeg']))] UploadedFile $cover,

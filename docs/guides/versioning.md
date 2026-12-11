@@ -56,7 +56,9 @@ A route that does not change between versions declares all of them:
 public function authors(): array
 ```
 
-It is then registered once per version, as `/v1/authors` and `/v2/authors`. Its name gets the suffix of the version, `authors_v1` and `authors_v2`, so that each name stays unique. A route in a single version keeps its name.
+It is then registered once per version, as `/v1/authors` and `/v2/authors`.
+
+The name of a versioned route gets the suffix of its version: `authors_v1` and `authors_v2`, `books_show_v2`, or `genres_v2.fr` for a localized route. Two controllers of two versions can then name a route alike without replacing each other. Generate their URLs with the suffixed name; aliases get the suffix too.
 
 The prefix is set with `ostrel.versioning.prefix`. It must start with `/` and hold `{version}`:
 

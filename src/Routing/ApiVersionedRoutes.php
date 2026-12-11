@@ -12,6 +12,7 @@ namespace Ostrel\Routing;
 
 use Ostrel\Attribute\ApiVersion;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Route as RoutingRoute;
 use Symfony\Component\Routing\RouteCollection;
 
 /**
@@ -49,20 +50,44 @@ trait ApiVersionedRoutes
         $added = new RouteCollection();
         parent::addRoute($added, $attr, $globals, $class, $method);
 
+        // Every versioned name gets the suffix of its version: routes of several versions never replace each other
         foreach ($versions as $version) {
             foreach ($added->all() as $name => $route) {
                 $versioned = clone $route;
                 $versioned->setPath(ApiVersioning::prefix($this->apiVersionPrefix, $version).$route->getPath());
                 $versioned->setDefault(ApiVersioning::VERSION_DEFAULT, $version);
-                // Each version of a route shared by several versions needs its own name
-                $collection->add(1 < \count($versions) ? $name.'_v'.$version : $name, $versioned, $added->getPriority($name) ?? 0);
+                $canonical = $route->getDefault('_canonical_route');
+                if (\is_string($canonical)) {
+                    $versioned->setDefault('_canonical_route', ApiVersioning::routeName($canonical, $version));
+                }
+                $collection->add(self::versionedName($name, $route, $version), $versioned, $added->getPriority($name) ?? 0);
             }
-        }
-        if (1 === \count($versions)) {
+
             foreach ($added->getAliases() as $name => $alias) {
-                $collection->addAlias($name, $alias->getId());
+                $target = $added->get($alias->getId());
+                $versionedAlias = null !== $target
+                    ? $collection->addAlias(self::versionedName($name, $target, $version), self::versionedName($alias->getId(), $target, $version))
+                    : $collection->addAlias(ApiVersioning::routeName($name, $version), ApiVersioning::routeName($alias->getId(), $version));
+                if ($alias->isDeprecated()) {
+                    /** @var array{package: string, version: string, message: string} $deprecation */
+                    $deprecation = $alias->getDeprecation('%alias_id%');
+                    $versionedAlias->setDeprecated($deprecation['package'], $deprecation['version'], $deprecation['message']);
+                }
             }
         }
+    }
+
+    /**
+     * The name of a route, or of an alias of it, in a version: "books_show_v2", or "books_show_v2.fr" for a localized route.
+     */
+    private static function versionedName(string $name, RoutingRoute $route, string $version): string
+    {
+        $locale = $route->getDefault('_locale');
+        if (\is_string($route->getDefault('_canonical_route')) && \is_string($locale) && str_ends_with($name, '.'.$locale)) {
+            return ApiVersioning::routeName(substr($name, 0, -\strlen('.'.$locale)), $version).'.'.$locale;
+        }
+
+        return ApiVersioning::routeName($name, $version);
     }
 
     /**

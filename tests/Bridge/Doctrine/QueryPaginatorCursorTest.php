@@ -126,10 +126,27 @@ final class QueryPaginatorCursorTest extends DoctrineTestCase
         self::assertSame([4, 5], self::ids($this->paginator->paginateByCursor($this->novels(), new CursorPagination($tampered, 2), map: NovelView::class)));
     }
 
+    public function testPositionRefusedByTheDatabaseIsABadRequest(): void
+    {
+        $page = $this->paginator->paginateByCursor($this->novels(), new CursorPagination(itemsPerPage: 2));
+        self::assertNotNull($page->next);
+        /** @var array{order: string, position: string} $cursor */
+        $cursor = json_decode(base64_decode(strtr($page->next, '-_', '+/')), true);
+        /** @var array<string, scalar> $position */
+        $position = json_decode(base64_decode(strtr($cursor['position'], '-_', '+/')), true);
+        $position = array_map(static fn (mixed $value): mixed => \is_int($value) ? 'abc' : $value, $position);
+        $tampered = self::encode(['order' => $cursor['order'], 'position' => rtrim(strtr(base64_encode((string) json_encode($position)), '+/', '-_'), '=')]);
+
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage('The cursor is invalid, or was built for another sort.');
+
+        $this->paginator->paginateByCursor($this->novels(), new CursorPagination($tampered, 2));
+    }
+
     public function testRootEntityMustBeSelected(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('The query must select its root entity "n" to be paginated.');
+        $this->expectExceptionMessage('The query must select its root entity "n" to be paginated by cursor.');
 
         $this->paginator->paginateByCursor($this->novels()->select('n.id'), new CursorPagination());
     }

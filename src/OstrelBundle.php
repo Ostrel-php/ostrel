@@ -172,6 +172,8 @@ final class OstrelBundle extends AbstractBundle
                         ->arrayNode('deprecated')
                             ->info('Deprecated versions: their responses get the Deprecation and Sunset headers.')
                             ->useAttributeAsKey('version')
+                            // Versions such as "2026-01" keep their dash
+                            ->normalizeKeys(false)
                             ->arrayPrototype()
                                 ->children()
                                     ->scalarNode('since')
@@ -325,7 +327,9 @@ final class OstrelBundle extends AbstractBundle
             ->args([service('ostrel.pagination.settings')])
             ->tag('controller.argument_value_resolver', ['priority' => 150]);
 
-        $container->setParameter(ReservedParametersPass::PARAMETER, self::reservedParameters($config));
+        // The cursor parameter is only reserved on cursor routes
+        $container->setParameter(ReservedParametersPass::PARAMETER, array_values(array_diff(self::reservedParameters($config), [$config['pagination']['cursor_parameter']])));
+        $container->setParameter(ReservedParametersPass::CURSOR_PARAMETER, $config['pagination']['cursor_parameter']);
 
         $services->set('ostrel.sorting.value_resolver', SortValueResolver::class)
             ->args([$config['sorting']['parameter']])
@@ -369,7 +373,7 @@ final class OstrelBundle extends AbstractBundle
         // Optional integrations (ADR 0017, ADR 0019)
         $bundles = (array) $container->getParameter('kernel.bundles');
         if (\in_array(MakerBundle::class, $bundles, true)) {
-            $this->loadMaker($configurator);
+            $this->loadMaker($configurator, self::reservedParameters($config));
         }
         if (\in_array(DoctrineBundle::class, $bundles, true)) {
             $this->loadDoctrine($configurator);
@@ -493,14 +497,17 @@ final class OstrelBundle extends AbstractBundle
             ->args([service('.inner')]);
     }
 
-    private function loadMaker(ContainerConfigurator $configurator): void
+    /**
+     * @param list<string> $reserved Query parameters reserved by pagination and sorting, cursor included
+     */
+    private function loadMaker(ContainerConfigurator $configurator, array $reserved): void
     {
         $services = $configurator->services();
 
         $services->set('ostrel.maker.class_fields', ClassFields::class);
         $services->set('ostrel.maker.dto_generator', DtoGenerator::class);
         $services->set('ostrel.maker.field_provider', FieldProvider::class)
-            ->args([service('ostrel.maker.class_fields'), param(ReservedParametersPass::PARAMETER)]);
+            ->args([service('ostrel.maker.class_fields'), $reserved]);
 
         $services->set('ostrel.maker.controller', MakeController::class)
             ->tag('maker.command');

@@ -13,7 +13,9 @@ namespace Ostrel\Tests\DependencyInjection\Compiler;
 use Ostrel\DependencyInjection\Compiler\ReservedParametersPass;
 use Ostrel\DependencyInjection\HttpMethodRouteConfigurator;
 use Ostrel\Tests\Fixtures\Controller\ListController;
+use Ostrel\Tests\Fixtures\ReservedParameters\CursorFilterController;
 use Ostrel\Tests\Fixtures\ReservedParameters\KeyedFilterController;
+use Ostrel\Tests\Fixtures\ReservedParameters\PageFilterController;
 use Ostrel\Tests\Fixtures\ReservedParameters\ReservedDto;
 use Ostrel\Tests\Fixtures\ReservedParameters\ReservedFilterController;
 use PHPUnit\Framework\TestCase;
@@ -49,6 +51,21 @@ final class ReservedParametersPassTest extends TestCase
         (new ReservedParametersPass())->process($container);
     }
 
+    public function testCursorIsReservedOnCursorRoutes(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('declares "cursor", reserved for pagination and sorting');
+
+        (new ReservedParametersPass())->process(self::container(controller: CursorFilterController::class));
+    }
+
+    public function testCursorIsFreeOnOtherRoutes(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        (new ReservedParametersPass())->process(self::container(controller: PageFilterController::class));
+    }
+
     public function testFilterMappedUnderAKeyIsAccepted(): void
     {
         $this->expectNotToPerformAssertions();
@@ -71,6 +88,7 @@ final class ReservedParametersPassTest extends TestCase
     {
         $container = new ContainerBuilder();
         $container->setParameter(ReservedParametersPass::PARAMETER, ['page', 'itemsPerPage', 'sort']);
+        $container->setParameter(ReservedParametersPass::CURSOR_PARAMETER, 'cursor');
 
         if (null !== $controller) {
             $container->register($controller, $controller)->addTag('controller.service_arguments');

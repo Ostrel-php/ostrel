@@ -222,7 +222,7 @@ GET /books?author=Frank%20Herbert&publishedAfter=1960
 - Unknown parameters are ignored.
 - The default value, `= new BookFilter()`, gives the controller a filter even when the query string is empty.
 
-The pagination and sort parameters are reserved: a filter cannot have a `page`, `itemsPerPage`, `cursor` or `sort` property, or the names you configured. This is checked when the container is compiled, for the controllers registered as services and for the handlers.
+The pagination and sort parameters are reserved: a filter cannot have a `page`, `itemsPerPage` or `sort` property, `cursor` on a cursor route, or the names you configured. This is checked when the container is compiled, for the controllers registered as services and for the handlers.
 
 ## On a DTO
 

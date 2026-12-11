@@ -110,7 +110,7 @@ final class OpenApiTest extends KernelTestCase
         self::assertInstanceOf(OpenApiDocument::class, $document);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('The status of the exception "Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException", declared in the #[ApiDoc] of "Ostrel\Tests\Fixtures\OpenApi\UnknownStatusController::secret()", cannot be known without building it: set it with #[Problem(status: ...)] on the exception, or under "framework.exceptions".');
+        $this->expectExceptionMessage('The status of the exception "Ostrel\Tests\Fixtures\OpenApi\PaymentFailed", declared in the #[ApiDoc] of "Ostrel\Tests\Fixtures\OpenApi\UnknownStatusController::secret()", cannot be known without building it: set it with #[Problem(status: ...)] on the exception, or under "framework.exceptions".');
 
         $document->json();
     }
@@ -133,6 +133,9 @@ final class OpenApiTest extends KernelTestCase
         ], self::at($operation, 'requestBody'));
         self::assertArrayHasKey('422', self::arrayAt($operation, 'responses'));
         self::assertArrayNotHasKey('415', self::arrayAt($operation, 'responses'));
+        // Symfony exceptions built with their status: known without building them
+        self::assertArrayHasKey('401', self::arrayAt($operation, 'responses'));
+        self::assertArrayHasKey('405', self::arrayAt($operation, 'responses'));
     }
 
     public function testCollectionWithoutPagination(): void

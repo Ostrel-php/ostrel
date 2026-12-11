@@ -16,7 +16,10 @@ use Ostrel\Attribute\Get;
 #[ApiVersion('2')]
 final class BookV2Controller
 {
-    #[Get('/books/{id<\d+>}', name: 'books_v2_show')]
+    /**
+     * Same name as in version 1: the version suffix keeps both.
+     */
+    #[Get('/books/{id<\d+>}', name: 'books_show')]
     public function show(int $id): VersionedBook
     {
         return new VersionedBook('Dune', '2');
@@ -32,5 +35,17 @@ final class BookV2Controller
     public function authors(): array
     {
         return ['Frank Herbert'];
+    }
+
+    /**
+     * Localized, in both versions, with an alias.
+     *
+     * @return list<string>
+     */
+    #[Get(['en' => '/genres', 'fr' => '/genres-fr'], name: 'genres', alias: ['kinds'])]
+    #[ApiVersion('1', '2')]
+    public function genres(): array
+    {
+        return ['Science fiction'];
     }
 }

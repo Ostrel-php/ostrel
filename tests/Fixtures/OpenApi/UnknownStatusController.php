@@ -12,15 +12,11 @@ namespace Ostrel\Tests\Fixtures\OpenApi;
 
 use Ostrel\Attribute\ApiDoc;
 use Ostrel\Attribute\Get;
-use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 final class UnknownStatusController
 {
-    /**
-     * The status of UnauthorizedHttpException is given to its constructor.
-     */
     #[Get('/secret', name: 'secret')]
-    #[ApiDoc(problems: [UnauthorizedHttpException::class])]
+    #[ApiDoc(problems: [PaymentFailed::class])]
     public function secret(): LibraryBook
     {
         return new LibraryBook('Dune', 1965, LibraryFormat::Paperback);

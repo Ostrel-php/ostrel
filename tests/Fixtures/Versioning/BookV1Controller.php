@@ -14,13 +14,14 @@ use Ostrel\Attribute\ApiVersion;
 use Ostrel\Attribute\Get;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\DeprecatedAlias;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/books', name: 'books_')]
 #[ApiVersion('1')]
 final class BookV1Controller
 {
-    #[Get('/{id<\d+>}', name: 'show')]
+    #[Get('/{id<\d+>}', name: 'show', alias: [new DeprecatedAlias('book_old', 'acme/api', '1.2')])]
     public function show(int $id): VersionedBook
     {
         return 99 === $id ? throw new NotFoundHttpException('No such book.') : new VersionedBook('Dune', '1');

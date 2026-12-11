@@ -32,24 +32,34 @@ final class ReservedParametersPass implements CompilerPassInterface
      */
     public const string PARAMETER = 'ostrel.reserved_query_parameters';
 
+    /**
+     * Container parameter holding the cursor parameter, only reserved on cursor routes (ADR 0022).
+     */
+    public const string CURSOR_PARAMETER = 'ostrel.reserved_cursor_parameter';
+
     public function process(ContainerBuilder $container): void
     {
         if (!$container->hasParameter(self::PARAMETER)) {
             return;
         }
 
-        /** @var list<string> $reserved */
-        $reserved = $container->getParameter(self::PARAMETER);
+        /** @var list<string> $common */
+        $common = $container->getParameter(self::PARAMETER);
+        $cursor = $container->hasParameter(self::CURSOR_PARAMETER) ? $container->getParameter(self::CURSOR_PARAMETER) : null;
+        $reserved = static fn (GetList $list): array => 'cursor' === $list->pagination && \is_string($cursor) ? [...$common, $cursor] : $common;
 
         foreach (array_keys($container->findTaggedServiceIds('controller.service_arguments')) as $id) {
             if (null === $class = self::class($container, $id)) {
                 continue;
             }
 
-            $classIsList = [] !== $class->getAttributes(GetList::class);
+            $classList = ($class->getAttributes(GetList::class)[0] ?? null)?->newInstance();
             foreach ($class->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
-                if ([] !== $method->getAttributes(GetList::class) || ($classIsList && '__invoke' === $method->name)) {
-                    self::checkMethod($method, $reserved);
+                foreach ($method->getAttributes(GetList::class) as $attribute) {
+                    self::checkMethod($method, $reserved($attribute->newInstance()));
+                }
+                if (null !== $classList && '__invoke' === $method->name) {
+                    self::checkMethod($method, $reserved($classList));
                 }
             }
         }
@@ -60,14 +70,15 @@ final class ReservedParametersPass implements CompilerPassInterface
             }
 
             foreach ($dto->getAttributes(GetList::class) as $attribute) {
-                $handler = $attribute->newInstance()->handler;
+                $list = $attribute->newInstance();
+                $handler = $list->handler;
                 if (null === $handler) {
                     continue;
                 }
 
-                self::checkClass($dto, $reserved, \sprintf('declaring the #[GetList] route handled by "%s"', $handler));
+                self::checkClass($dto, $reserved($list), \sprintf('declaring the #[GetList] route handled by "%s"', $handler));
                 if (method_exists($handler, '__invoke')) {
-                    self::checkMethod(new \ReflectionMethod($handler, '__invoke'), $reserved);
+                    self::checkMethod(new \ReflectionMethod($handler, '__invoke'), $reserved($list));
                 }
             }
         }

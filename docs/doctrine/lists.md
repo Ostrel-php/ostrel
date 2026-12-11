@@ -194,6 +194,6 @@ Only make non-nullable fields sortable on a cursor route, including the default 
 ## Limits
 
 - Queries with several root entities, or whose root entity has a composite identifier, are refused.
-- The query must select its root entity, as `createQueryBuilder('b')` does: a query that only selects fields is refused.
+- To be counted or paginated by cursor, the query must select its root entity, as `createQueryBuilder('b')` does. With `count: false`, a query selecting fields or `NEW` objects is paginated too, from Doctrine ORM 3.8.
 
 The design is described in [ADR 0019](../adr/0019-doctrine-bridge.md) and [ADR 0022](../adr/0022-cursor-pagination.md).

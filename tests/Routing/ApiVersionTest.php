@@ -12,6 +12,7 @@ namespace Ostrel\Tests\Routing;
 
 use Ostrel\Attribute\ApiVersion;
 use Ostrel\OstrelBundle;
+use Ostrel\Tests\Fixtures\Versioning\BookV1Controller;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -37,14 +38,50 @@ final class ApiVersionTest extends KernelTestCase
         ksort($paths);
 
         self::assertSame([
+            'archive_v2026-01' => '/v2026-01/archive',
             'authors_v1' => '/v1/authors',
             'authors_v2' => '/v2/authors',
-            'books_legacy' => '/v1/books/legacy',
-            'books_show' => '/v1/books/{id}',
-            'books_v2_show' => '/v2/books/{id}',
+            'books_legacy_v1' => '/v1/books/legacy',
+            'books_show_v1' => '/v1/books/{id}',
+            'books_show_v2' => '/v2/books/{id}',
+            'genres_v1.en' => '/v1/genres',
+            'genres_v1.fr' => '/v1/genres-fr',
+            'genres_v2.en' => '/v2/genres',
+            'genres_v2.fr' => '/v2/genres-fr',
             'health' => '/health',
-            'notes_create' => '/v2/notes',
+            'notes_create_v2' => '/v2/notes',
         ], $paths);
+    }
+
+    public function testUrlsAreGeneratedFromVersionedNamesAndAliases(): void
+    {
+        self::bootKernel(['environment' => 'versioning']);
+        $router = self::getContainer()->get('router');
+        self::assertInstanceOf(RouterInterface::class, $router);
+
+        self::assertSame('/v1/books/1', $router->generate('books_show_v1', ['id' => 1]));
+        self::assertSame('/v2/genres-fr', $router->generate('genres_v2', ['_locale' => 'fr']));
+        self::assertSame('/v1/genres', $router->generate('kinds_v1', ['_locale' => 'en']));
+        self::assertSame('/v2/genres', $router->generate('kinds_v2', ['_locale' => 'en']));
+        self::assertSame('/v1/books/1', $router->generate(BookV1Controller::class.'::show', ['id' => 1]));
+    }
+
+    public function testDeprecatedAliasStaysDeprecated(): void
+    {
+        self::bootKernel(['environment' => 'versioning']);
+        $router = self::getContainer()->get('router');
+        self::assertInstanceOf(RouterInterface::class, $router);
+        $alias = $router->getRouteCollection()->getAlias('book_old_v1');
+
+        self::assertNotNull($alias);
+        self::assertSame('books_show_v1', $alias->getId());
+        self::assertTrue($alias->isDeprecated());
+        self::assertSame(['package' => 'acme/api', 'version' => '1.2', 'message' => 'The "book_old_v1" route alias is deprecated. You should stop using it, as it will be removed in the future.'], $alias->getDeprecation('book_old_v1'));
+    }
+
+    public function testVersionWithADashCanBeDeprecated(): void
+    {
+        self::assertSame('@1780272000', self::request('/v2026-01/archive')->headers->get('Deprecation'));
     }
 
     public function testEachVersionIsServed(): void
@@ -133,7 +170,7 @@ final class ApiVersionTest extends KernelTestCase
         self::assertSame(0, $tester->execute(['--api-version' => '2']));
         self::assertStringContainsString('"/v2/books/{id}"', $tester->getDisplay());
         self::assertSame(2, $tester->execute(['--api-version' => '9']));
-        self::assertStringContainsString('Unknown API version "9": use one of "1", "2".', $tester->getDisplay());
+        self::assertStringContainsString('Unknown API version "9": use one of "1", "2", "2026-01".', $tester->getDisplay());
     }
 
     public function testDocumentOfEachVersion(): void
@@ -143,8 +180,8 @@ final class ApiVersionTest extends KernelTestCase
         $v2 = self::document('/v2/openapi.json');
 
         self::assertSame(['/health'], array_keys($unversioned['paths']));
-        self::assertSame(['/health', '/v1/authors', '/v1/books/{id}'], array_keys($v1['paths']));
-        self::assertSame(['/health', '/v2/authors', '/v2/books/{id}', '/v2/notes'], array_keys($v2['paths']));
+        self::assertSame(['/health', '/v1/authors', '/v1/books/{id}', '/v1/genres', '/v1/genres-fr'], array_keys($v1['paths']));
+        self::assertSame(['/health', '/v2/authors', '/v2/books/{id}', '/v2/genres', '/v2/genres-fr', '/v2/notes'], array_keys($v2['paths']));
         self::assertTrue($v1['paths']['/v1/books/{id}']['get']['deprecated'] ?? null);
         self::assertArrayNotHasKey('deprecated', $v1['paths']['/health']['get']);
         self::assertArrayNotHasKey('deprecated', $v2['paths']['/v2/books/{id}']['get']);

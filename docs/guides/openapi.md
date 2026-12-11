@@ -124,7 +124,7 @@ public function show(int $id): BookView
 | `deprecated` | Whether the operation is deprecated | The `@deprecated` tag of the PHPDoc |
 | `problems` | Exceptions the operation may answer with | None |
 
-The status of a declared exception comes from `framework.exceptions`, then from its `#[Problem]`, then from the exception itself when it is an HTTP exception built without arguments, such as `NotFoundHttpException`; `500` when it is not an HTTP exception. An HTTP exception that receives its status in its constructor, such as `UnauthorizedHttpException`, stops the build of the document: declare its status with `#[Problem(status: 401)]`.
+The status of a declared exception comes from `framework.exceptions`, then from its `#[Problem]`, then from the exception itself when it is an HTTP exception built without arguments, such as `NotFoundHttpException`; `500` when it is not an HTTP exception. The Symfony exceptions built with arguments, `UnauthorizedHttpException` and `MethodNotAllowedHttpException`, are known too. Another HTTP exception that receives its status in its constructor stops the build of the document: declare its status with `#[Problem(status: ...)]`.
 
 ## Processors
 

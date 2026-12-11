@@ -24,7 +24,10 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\HttpKernel\Attribute\Serialize;
+use Symfony\Component\HttpKernel\Exception\ConcurrentRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\TypeInfo\Type;
@@ -53,6 +56,15 @@ final readonly class DocumentFactory
     private const array PROBLEM_MEDIA_TYPES = ['json' => 'application/problem+json', 'xml' => 'application/problem+xml'];
 
     private const array PROBLEM_MEMBERS = ['type', 'title', 'status', 'detail', 'instance'];
+
+    /**
+     * Statuses of the HTTP exceptions of Symfony that cannot be built without arguments.
+     */
+    private const array FIXED_STATUSES = [
+        UnauthorizedHttpException::class => Response::HTTP_UNAUTHORIZED,
+        MethodNotAllowedHttpException::class => Response::HTTP_METHOD_NOT_ALLOWED,
+        ConcurrentRequestHttpException::class => Response::HTTP_CONFLICT,
+    ];
 
     private TypeResolverInterface $typeResolver;
 
@@ -688,6 +700,12 @@ final readonly class DocumentFactory
 
         $reflection = new \ReflectionClass($exception);
         if (!$reflection->isInstantiable() || 0 !== ($reflection->getConstructor()?->getNumberOfRequiredParameters() ?? 0)) {
+            foreach (self::FIXED_STATUSES as $class => $status) {
+                if (is_a($exception, $class, true)) {
+                    return $status;
+                }
+            }
+
             return null;
         }
 

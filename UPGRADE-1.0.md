@@ -27,33 +27,26 @@ The other classes are now marked `@internal`, and PHPStan reports their use in y
 
 Service identifiers (`ostrel.*`), except `ostrel.security.unauthorized_handler`, and request attributes (`_ostrel_*`) are internal too.
 
-## Reserved query parameter `cursor`
-
-Cursor pagination reserves the `cursor` query parameter, like `page` and `itemsPerPage`. A filter DTO with a `cursor` property now fails when the container is compiled. Rename the property, or give the parameter another name:
-
-```yaml
-# config/packages/ostrel.yaml
-ostrel:
-    pagination:
-        cursor_parameter: after
-```
-
 ## OpenAPI: exceptions of `#[ApiDoc]`
 
-An HTTP exception listed in `#[ApiDoc(problems: [...])]` whose status cannot be known without building it, such as `UnauthorizedHttpException`, used to be described as a `500`. It now stops the build of the document. Declare its status:
+An HTTP exception of your application listed in `#[ApiDoc(problems: [...])]` whose status cannot be known without building it used to be described as a `500`. It now stops the build of the document. Declare its status:
 
 ```php
-#[Problem(status: 401)]
-final class Unauthorized extends UnauthorizedHttpException
+#[Problem(status: 402)]
+final class PaymentFailed extends HttpException
 {
+    public function __construct(string $reason)
+    {
+        parent::__construct(402, $reason);
+    }
 }
 ```
 
-Or use `Ostrel\Security\UnauthorizedException`, which declares it.
+The Symfony exceptions built with arguments, such as `UnauthorizedHttpException`, are described with their status.
 
 ## Doctrine bridge
 
-`QueryPaginator::paginate()` refuses a query that does not select its root entity, such as `select('b.id', 'b.title')`, with a `LogicException`. Doctrine could not paginate it anyway: it failed with a less clear error.
+`QueryPaginator::paginate()` refuses to count a query that does not select its root entity, such as `select('b.id', 'b.title')`, with a `LogicException`. Doctrine could not count it anyway: it failed with a less clear error. Pass `count: false` to paginate it without total, from Doctrine ORM 3.8.
 
 ## Route loader
 

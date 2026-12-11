@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace Ostrel\Bridge\Doctrine;
 
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\Query\Expr\OrderBy;
 use Doctrine\ORM\Query\Expr\Select;
 use Doctrine\ORM\QueryBuilder;
@@ -30,6 +31,11 @@ use Symfony\Component\ObjectMapper\ObjectMapperInterface;
  */
 final readonly class QueryPaginator
 {
+    /**
+     * SQLSTATE codes of PostgreSQL: number out of range, malformed value, invalid characters, invalid date.
+     */
+    private const array INVALID_CURSOR_VALUES = ['22003', '22P02', '22021', '22P05', '22007', '22008'];
+
     public function __construct(
         private ObjectMapperInterface $objectMapper,
     ) {
@@ -50,7 +56,7 @@ final readonly class QueryPaginator
      */
     public function paginate(QueryBuilder $query, Pagination $pagination, ?Sort $sort = null, ?string $map = null, array $sortFields = [], bool $count = true): Page
     {
-        $query = self::prepare($query, $sort, $sortFields);
+        $query = self::prepare($query, $sort, $sortFields, $count ? 'counted' : null);
 
         // Joins may repeat the root entity: limiting the rows would not limit the items
         $paginator = new OffsetPaginator(fetchJoinCollection: [] !== $query->getDQLPart('join'));
@@ -76,7 +82,7 @@ final readonly class QueryPaginator
      */
     public function paginateByCursor(QueryBuilder $query, CursorPagination $pagination, ?Sort $sort = null, ?string $map = null, array $sortFields = []): CursorPage
     {
-        $query = self::prepare($query, $sort, $sortFields);
+        $query = self::prepare($query, $sort, $sortFields, 'paginated by cursor');
         $order = substr(hash('xxh128', implode(',', self::sortedPaths($query, true))), 0, 16);
 
         $position = null;
@@ -94,6 +100,13 @@ final readonly class QueryPaginator
             $result = $paginator->paginate($query, $position);
         } catch (InvalidCursor $exception) {
             throw new InvalidPaginationException('The cursor is invalid, or was built for another sort.', $exception);
+        } catch (DriverException $exception) { // @phpstan-ignore catch.neverThrown (thrown by the query, not declared)
+            // A tampered cursor holds a value the database refuses for the sorted column
+            if (null === $position || !\in_array($exception->getSQLState(), self::INVALID_CURSOR_VALUES, true)) {
+                throw $exception;
+            }
+
+            throw new InvalidPaginationException('The cursor is invalid, or was built for another sort.', $exception);
         }
 
         $cursor = static fn (string $position): string => rtrim(strtr(base64_encode(json_encode(['order' => $order, 'position' => $position], \JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
@@ -110,13 +123,14 @@ final readonly class QueryPaginator
      * A sorted copy of the query.
      *
      * @param array<string, string> $sortFields
+     * @param string|null           $needsRoot  Why Doctrine needs the root entity in the results: to count them, or to build a cursor
      */
-    private static function prepare(QueryBuilder $query, ?Sort $sort, array $sortFields): QueryBuilder
+    private static function prepare(QueryBuilder $query, ?Sort $sort, array $sortFields, ?string $needsRoot): QueryBuilder
     {
         $query = clone $query;
         $root = RootEntity::of($query);
-        if (!self::selects($query, $root->alias)) {
-            throw new \LogicException(\sprintf('The query must select its root entity "%s" to be paginated.', $root->alias));
+        if (null !== $needsRoot && !self::selects($query, $root->alias)) {
+            throw new \LogicException(\sprintf('The query must select its root entity "%s" to be %s%s.', $root->alias, $needsRoot, 'counted' === $needsRoot ? ': select it, or pass "count: false"' : ''));
         }
         self::sort($query, $root, $sort ?? new Sort(), $sortFields);
 

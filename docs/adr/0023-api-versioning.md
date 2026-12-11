@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-11
+- **Amended:** 2026-12-11 (every versioned name gets the version suffix, after the code review)
 
 ## Context
 
@@ -36,7 +37,8 @@ final class BookController
 ### Routes
 
 - The prefix `/v{version}` is added before the path of each route of the version, class prefix included: `/v2/books`. It is set with `ostrel.versioning.prefix`, which must contain `{version}`.
-- A route in several versions is registered once per version. Its name, explicit or generated, gets the suffix `_v{version}` in that case only, so that each name stays unique.
+- A route in several versions is registered once per version.
+- The name of every versioned route, explicit or generated, gets the suffix `_v{version}`: `books_show_v2`, or `books_show_v2.fr` for a localized route. Two controllers of two versions naming a route alike, the natural layout, would otherwise replace each other silently. Aliases get the same suffix, and keep their deprecation.
 - The version of the matched route is kept in a route default, internal like the others ([ADR 0021](0021-public-api-and-compatibility.md)).
 - Ostrel replaces the class of the `routing.loader.attribute` service with a subclass applying the version, unless the application replaced it already. Routes declared with `#[Route]` only are versioned too when their class carries `#[ApiVersion]`. The prefix is given to its constructor: the loader keeps no state between requests ([ADR 0004](0004-dual-runtime.md)).
 

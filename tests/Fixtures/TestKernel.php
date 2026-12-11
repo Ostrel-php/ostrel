@@ -135,7 +135,10 @@ final class TestKernel extends Kernel
             'openapi' => $container->extension('ostrel', ['openapi' => ['path' => '/openapi.json', 'info' => ['title' => 'Library', 'version' => '2.1.0', 'description' => 'Books.']]]),
             'versioning', 'profiler_versioning' => $container->extension('ostrel', [
                 'openapi' => ['path' => '/openapi.json'],
-                'versioning' => ['deprecated' => ['1' => ['since' => '2026-12-01', 'sunset' => '2027-06-30', 'link' => 'https://example.com/v2']]],
+                'versioning' => ['deprecated' => [
+                    '1' => ['since' => '2026-12-01', 'sunset' => '2027-06-30', 'link' => 'https://example.com/v2'],
+                    '2026-01' => ['since' => '2026-06-01'],
+                ]],
             ]),
             'versioning_prefix' => $container->extension('ostrel', ['versioning' => ['prefix' => '/api/{version}']]),
             default => null,

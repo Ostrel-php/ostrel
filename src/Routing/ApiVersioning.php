@@ -33,6 +33,14 @@ final class ApiVersioning
     }
 
     /**
+     * The name of a route in a version, such as "books_show_v2".
+     */
+    public static function routeName(string $name, string $version): string
+    {
+        return $name.'_v'.$version;
+    }
+
+    /**
      * A date of the "versioning.deprecated" configuration, in UTC.
      */
     public static function date(string $date): \DateTimeImmutable
