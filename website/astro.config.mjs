@@ -69,6 +69,11 @@ export default defineConfig({
                     items: ['tools/maker', 'tools/profiler', 'tools/runtimes'],
                 },
                 {
+                    label: 'Cookbook',
+                    translations: { fr: 'Recettes', es: 'Recetas', it: 'Ricette', de: 'Rezepte', 'pt-BR': 'Receitas' },
+                    items: ['cookbook/authentication', 'cookbook/file-uploads'],
+                },
+                {
                     label: 'Reference',
                     translations: { fr: 'Référence', es: 'Referencia', it: 'Riferimento', de: 'Referenz', 'pt-BR': 'Referência' },
                     items: ['configuration', 'reference/attributes'],
