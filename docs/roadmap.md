@@ -75,14 +75,13 @@
 - [x] Public API and backward compatibility promise ([ADR 0021](adr/0021-public-api-and-compatibility.md)), internal classes marked `@internal`
 - [x] Backward compatibility check in CI, against the last tag
 - [x] CI job with the lowest dependency versions
-- [ ] Upgrade guide (`UPGRADE-x.0.md`) and "Deprecated" section in the changelog
+- [x] Upgrade guide (`UPGRADE-1.0.md`); a "Deprecated" section in the changelog from the first deprecation
 - [x] Cursor pagination ([ADR 0022](adr/0022-cursor-pagination.md), deferred by [ADR 0011](adr/0011-collections-and-pagination.md))
 - [x] Cookbook: authentication, file uploads
 - [x] API versioning by path, enabled by `#[ApiVersion]` ([ADR 0023](adr/0023-api-versioning.md)): one OpenAPI document per version, deprecation headers
 - [x] Authentication errors (`401`) answered as problems ([ADR 0024](adr/0024-authentication-problems.md))
 - [x] OpenAPI description of `#[MapUploadedFile]`: `multipart/form-data` request body and `422` response
 - [x] `#[ApiDoc(problems: ...)]`: report the exceptions whose status cannot be known
-- [ ] Release 0.3.0
-- [ ] Release 1.0.0, when the API is ready
+- [ ] Release 1.0.0
 
 Candidate, to be decided by an ADR: conditional requests (`ETag`, `If-None-Match`, `If-Match`).

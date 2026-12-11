@@ -1,8 +1,10 @@
 # Changelog
 
-The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows [Semantic Versioning][semver]. Before 1.0, a minor version may contain breaking changes.
+The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows [Semantic Versioning][semver]. From 1.0, a minor version never breaks the public API ([ADR 0021][adr-0021]).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-11
+
+First stable version: the public API is covered by the backward compatibility promise. See [UPGRADE-1.0.md](UPGRADE-1.0.md) for the changes to make from 0.2.
 
 ### Added
 
@@ -18,7 +20,7 @@ The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows 
 - The public API is the one described by the user documentation. The other classes are marked `@internal` (ADR 0021).
 - **OpenAPI:** an HTTP exception listed in `#[ApiDoc(problems: ...)]` whose status cannot be known, such as `UnauthorizedHttpException`, stops the build of the document instead of being described as a `500`. Declare its status with `#[Problem(status: ...)]`.
 - `QueryPaginator` refuses a query that does not select its root entity, with a clear message: Doctrine cannot paginate it.
-- DoctrineBundle 3.1 is now the minimum version: 3.0 does not support Symfony 8. Doctrine ORM 3.7.6 is the minimum version: earlier 3.7 versions fail to paginate by cursor on a joined field. `symfony/translation-contracts` and `symfony/polyfill-php83` versions that trigger deprecations on PHP 8.4 are refused.
+- DoctrineBundle 3.1 is now the minimum version: 3.0 does not support Symfony 8. Doctrine ORM 3.7.6 is the minimum version: earlier 3.7 versions fail to paginate by cursor on a joined field. `symfony/translation-contracts` versions that trigger deprecations on PHP 8.4 are refused.
 
 ## [0.2.0] - 2026-12-10
 
@@ -58,6 +60,7 @@ First version. It requires Symfony 8.2 and PHP 8.4.28+, 8.5.13+ or 8.6.
 
 [keep-a-changelog]: https://keepachangelog.com/en/1.1.0/
 [semver]: https://semver.org/
-[Unreleased]: https://github.com/Ostrel-php/ostrel/compare/v0.2.0...HEAD
+[1.0.0]: https://github.com/Ostrel-php/ostrel/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/Ostrel-php/ostrel/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Ostrel-php/ostrel/releases/tag/v0.1.0
+[adr-0021]: docs/adr/0021-public-api-and-compatibility.md

@@ -43,6 +43,7 @@
         "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^13.5",
         "symfony/maker-bundle": "^1.68",
+        "symfony/polyfill-php83": "^1.30",
         "symfony/security-bundle": "^8.2",
         "symfony/twig-bundle": "^8.2",
         "symfony/web-profiler-bundle": "^8.2",
@@ -53,7 +54,6 @@
         "doctrine/orm": "<3.7.6",
         "monolog/monolog": "<3.0",
         "symfony/maker-bundle": "<1.68",
-        "symfony/polyfill-php83": "<1.30",
         "symfony/security-core": "<8.2",
         "symfony/security-http": "<8.2",
         "symfony/translation-contracts": "<2.5.4 || >=3.0,<3.5",
@@ -76,7 +76,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.2.x-dev"
+            "dev-main": "1.x-dev"
         }
     },
     "minimum-stability": "stable",
