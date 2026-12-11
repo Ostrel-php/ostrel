@@ -1,7 +1,7 @@
 ---
 title: Attribute und Klassen
 description: Alle Attribute von Ostrel mit ihren Argumenten sowie die Klassen, die ein Controller erhält oder zurückgibt.
-source_blob: f2d07ed1ad86
+source_blob: 90bd927fa1bb
 ---
 
 ## Routen-Attribute
@@ -118,6 +118,16 @@ Eines davon auf einer anderen Route anzufordern ist ein Fehler.
 |---|---|
 | `ostrel:openapi:dump` | Schreibt das OpenAPI-Dokument. Optionen: `--format=json\|yaml`, `--output=<file>` |
 | `ostrel:make:*` | Generieren Code, siehe [Maker-Befehle](../tools/maker.md) |
+
+## Kompatibilität
+
+Die Attribute, Klassen und Services dieser Seite, `Ostrel\OstrelBundle`, die [Konfigurationsschlüssel](../configuration.md) und die Befehle bilden die öffentliche API von Ostrel. Dazu gehört auch das HTTP-Verhalten: Query-Parameter, Hülle der Collections, `Link`-Header, Statuscodes und Felder der Problem-Antworten.
+
+Ab Version 1.0 bricht eine Minor-Version die öffentliche API nie. Eine Funktion wird nur in einer Major-Version entfernt, nach einer Minor-Version, in der sie eine Deprecation auslöst. Vor 1.0 kann eine Minor-Version sie noch brechen: Das Changelog beschreibt dann, was zu ändern ist.
+
+Alle anderen Klassen sind mit `@internal` markiert, und PHPStan meldet ihre Verwendung in Ihrem Code. Nicht abgedeckt sind: der vom Maker geschriebene Code, der Ihrer Anwendung gehört, der Inhalt des OpenAPI-Dokuments, das Profiler-Panel und die Fehlermeldungen.
+
+Die Richtlinie ist in [ADR 0021](../../adr/0021-public-api-and-compatibility.md) beschrieben.
 
 [symfony-route]: https://symfony.com/doc/current/routing.html
 [rfc9457]: https://www.rfc-editor.org/rfc/rfc9457

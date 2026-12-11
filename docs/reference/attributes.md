@@ -118,5 +118,15 @@ Asking for one of them on another route is an error.
 | `ostrel:openapi:dump` | Writes the OpenAPI document. Options: `--format=json\|yaml`, `--output=<file>` |
 | `ostrel:make:*` | Generate code, see [Maker commands](../tools/maker.md) |
 
+## Backward compatibility
+
+The attributes, classes and services on this page, `Ostrel\OstrelBundle`, the [configuration](../configuration.md) keys and the commands form the public API of Ostrel. So does the HTTP behavior: query parameters, collection envelope, `Link` headers, status codes and members of problem responses.
+
+From version 1.0, a minor version never breaks the public API. A feature is only removed in a major version, after a minor version where it triggers a deprecation. Before 1.0, a minor version may still break it: the changelog then says what to change.
+
+Every other class is marked `@internal`, and PHPStan reports its use in your code. Not covered: the code written by the maker, which belongs to your application, the content of the OpenAPI document, the profiler panel and the error messages.
+
+The policy is described in [ADR 0021](../adr/0021-public-api-and-compatibility.md).
+
 [symfony-route]: https://symfony.com/doc/current/routing.html
 [rfc9457]: https://www.rfc-editor.org/rfc/rfc9457
