@@ -7,10 +7,10 @@ export GID := $(shell id -g)
 DC  = docker compose
 PHP = $(DC) exec php
 
-.PHONY: help build up down sh install test lint cs cs-fix stan deps qa smoke smoke-worker recipe docs docs-build docs-translations
+.PHONY: help build up down sh install install-lowest test lint cs cs-fix stan deps qa smoke smoke-worker recipe docs docs-build docs-translations bc
 
 help: ## Show available targets
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 .env:
 	cp .env.dist .env
@@ -31,6 +31,9 @@ install: ## Install Composer dependencies (framework and sandbox)
 	$(PHP) composer install
 	$(PHP) composer install --working-dir=sandbox
 
+install-lowest: ## Install the lowest versions of the framework dependencies allowed by composer.json
+	$(PHP) composer update --prefer-lowest
+
 test: ## Run the test suite
 	$(PHP) vendor/bin/phpunit
 
@@ -50,6 +53,10 @@ deps: ## Check that every package used by the code is declared in composer.json
 	$(PHP) vendor/bin/composer-require-checker check --config-file=composer-require-checker.json composer.json
 
 qa: lint cs stan deps test ## Run all quality checks
+
+bc: ## Report the breaks of the public API since the last tag (PHP 8.4 or 8.5: PHP_VERSION=8.4 make up)
+	$(PHP) composer install --working-dir=tools/bc-check
+	$(PHP) tools/bc-check/vendor/bin/roave-backward-compatibility-check $(BC_ARGS)
 
 recipe: ## Compile the Flex recipe into var/recipes, to publish in Ostrel-php/recipes
 	$(PHP) sh -c "rm -rf var/recipes && php recipe/compile.php var/recipes"

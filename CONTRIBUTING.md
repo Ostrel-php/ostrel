@@ -59,6 +59,15 @@ make qa     # all of the above
 
 The CI runs the test suite on PHP 8.4, 8.5 and 8.6, with both php-fpm and FrankenPHP.
 
+Two more checks run in the CI ([ADR 0021][adr-0021]):
+
+```console
+make bc                                 # breaks of the public API since the last tag (PHP 8.4 or 8.5)
+make install-lowest && make test        # test suite with the lowest dependency versions
+```
+
+`make bc` needs PHP 8.4 or 8.5: set `PHP_VERSION` in `.env`, then run `make down up`. Until 1.0 it only warns. After `make install-lowest`, `composer update` brings back the latest versions.
+
 ## Coding rules
 
 - **PHP 8.4 syntax only in `src/`.** APIs of newer versions only come from the Symfony polyfills ([ADR 0003][adr-0003]).
@@ -97,4 +106,5 @@ By contributing, you agree that your contributions are licensed under the [Mozil
 [adr-0004]: docs/adr/0004-dual-runtime.md
 [adr-0006]: docs/adr/0006-documentation-localization.md
 [adr-0020]: docs/adr/0020-documentation-site.md
+[adr-0021]: docs/adr/0021-public-api-and-compatibility.md
 [license]: LICENSE

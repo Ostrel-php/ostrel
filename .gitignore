@@ -4,6 +4,8 @@
 # Composer (library: no lock file)
 /vendor/
 /composer.lock
+/tools/*/vendor/
+/tools/*/composer.lock
 
 # Quality tools
 /.phpunit.cache/

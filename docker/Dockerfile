@@ -26,6 +26,10 @@ COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 RUN <<EOF
 set -eux
 install-php-extensions ${PHP_EXTENSIONS}
+# Git is needed by the backward compatibility check (make bc)
+apt-get update
+apt-get install --yes --no-install-recommends git
+rm -rf /var/lib/apt/lists/*
 groupadd --non-unique --gid "${GID}" app
 useradd --non-unique --uid "${UID}" --gid "${GID}" --create-home app
 EOF
@@ -49,6 +53,10 @@ COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 RUN <<EOF
 set -eux
 install-php-extensions ${PHP_EXTENSIONS}
+# Git is needed by the backward compatibility check (make bc)
+apt-get update
+apt-get install --yes --no-install-recommends git
+rm -rf /var/lib/apt/lists/*
 groupadd --non-unique --gid "${GID}" app
 useradd --non-unique --uid "${UID}" --gid "${GID}" --create-home app
 # Listen on an unprivileged port: no capability needed

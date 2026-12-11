@@ -72,9 +72,9 @@
 
 ## Phase 6: Toward 1.0
 
-- [ ] Public API and backward compatibility promise ([ADR 0021](adr/0021-public-api-and-compatibility.md)), internal classes marked `@internal`
-- [ ] Backward compatibility check in CI, against the last tag
-- [ ] CI job with the lowest dependency versions
+- [x] Public API and backward compatibility promise ([ADR 0021](adr/0021-public-api-and-compatibility.md)), internal classes marked `@internal`
+- [x] Backward compatibility check in CI, against the last tag
+- [x] CI job with the lowest dependency versions
 - [ ] Upgrade guide (`UPGRADE-x.0.md`) and "Deprecated" section in the changelog
 - [ ] Cursor pagination in the Doctrine bridge (deferred by [ADR 0011](adr/0011-collections-and-pagination.md))
 - [ ] Cookbook: authentication, API versioning, file uploads

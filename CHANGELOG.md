@@ -2,6 +2,14 @@
 
 The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows [Semantic Versioning][semver]. Before 1.0, a minor version may contain breaking changes.
 
+## [Unreleased]
+
+### Changed
+
+- The public API is the one described by the user documentation. The other classes are marked `@internal` (ADR 0021).
+- `QueryPaginator` refuses a query that does not select its root entity, with a clear message: Doctrine cannot paginate it.
+- DoctrineBundle 3.1 is now the minimum version: 3.0 does not support Symfony 8. `symfony/translation-contracts` versions that trigger deprecations on PHP 8.4 are refused.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
@@ -40,5 +48,6 @@ First version. It requires Symfony 8.2 and PHP 8.4.28+, 8.5.13+ or 8.6.
 
 [keep-a-changelog]: https://keepachangelog.com/en/1.1.0/
 [semver]: https://semver.org/
+[Unreleased]: https://github.com/Ostrel-php/ostrel/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/Ostrel-php/ostrel/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Ostrel-php/ostrel/releases/tag/v0.1.0
