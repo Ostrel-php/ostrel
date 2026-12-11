@@ -7,7 +7,7 @@ export GID := $(shell id -g)
 DC  = docker compose
 PHP = $(DC) exec php
 
-.PHONY: help build up down sh install test lint cs cs-fix stan deps qa smoke smoke-worker recipe docs docs-build
+.PHONY: help build up down sh install test lint cs cs-fix stan deps qa smoke smoke-worker recipe docs docs-build docs-translations
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -59,6 +59,9 @@ docs: .env ## Serve the documentation site on http://localhost:4321/ostrel/
 
 docs-build: .env ## Build the documentation site and check its links
 	$(DC) run --rm docs sh -c "npm ci && npm run build"
+
+docs-translations: .env ## List the translations to update after a change of their English page
+	$(DC) run --rm --no-deps --env GITHUB_ACTIONS docs node scripts/check-translations.mjs
 
 smoke: ## Check that the sandbox answers over HTTP
 	curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:$${HTTP_PORT:-8080}/health

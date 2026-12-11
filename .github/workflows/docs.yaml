@@ -25,6 +25,15 @@ jobs:
         with:
           path: website/dist
 
+  translations:
+    name: Outdated translations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Prints a warning per translation to update, never fails (ADR 0006)
+      - run: make docs-translations
+
   deploy:
     name: Publish on GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'

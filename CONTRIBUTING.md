@@ -81,7 +81,7 @@ docs: describe the sandbox setup
 - English is the source of truth. Any change starts in English.
 - `make docs` serves the documentation site on http://localhost:4321/ostrel/, `make docs-build` builds it and checks its links.
 - Pages link to each other with relative links to `.md` files, which also work on GitHub.
-- Translations (French, Spanish, Italian, German, Brazilian Portuguese) follow the rules of [ADR 0006][adr-0006].
+- Translations (French, Spanish, Italian, German, Brazilian Portuguese) follow the rules of [ADR 0006][adr-0006]. `make docs-translations` lists the translations whose English page changed since their `source_blob`.
 - Design documents (`docs/architecture.md`, `docs/roadmap.md`, `docs/adr/`) are written in English only.
 
 ## License
