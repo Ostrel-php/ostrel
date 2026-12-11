@@ -25,6 +25,8 @@ use Symfony\Component\Validator\Constraints\NotNull;
  * that the fields they receive are written (ADR 0018).
  *
  * Covers controllers registered as services and routes declared on DTOs.
+ *
+ * @internal
  */
 final class PartialUpdatePass implements CompilerPassInterface
 {

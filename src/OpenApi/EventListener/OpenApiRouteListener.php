@@ -20,6 +20,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * Serves the OpenAPI document at "ostrel.openapi.path" (ADR 0014).
  *
  * Runs before the router, so that no route has to be imported.
+ *
+ * @internal
  */
 final readonly class OpenApiRouteListener implements EventSubscriberInterface
 {

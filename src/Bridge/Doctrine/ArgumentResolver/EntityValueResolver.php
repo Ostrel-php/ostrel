@@ -20,6 +20,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * Decorates the Symfony resolver of entities on Ostrel routes: a value of the
  * path that the database refuses to compare identifies no entity (ADR 0019).
+ *
+ * @internal
  */
 final readonly class EntityValueResolver implements ValueResolverInterface
 {

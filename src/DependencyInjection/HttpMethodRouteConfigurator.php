@@ -21,6 +21,8 @@ use Symfony\Component\DependencyInjection\Exception\LogicException;
  * Registered for HttpMethodRoute, it takes precedence over the Symfony
  * configurator registered for Route, so that a DTO carrying a route is
  * excluded from the container instead of being tagged as a controller.
+ *
+ * @internal
  */
 final readonly class HttpMethodRouteConfigurator
 {

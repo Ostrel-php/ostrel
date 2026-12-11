@@ -51,6 +51,8 @@ use Symfony\Component\VarDumper\Cloner\VarCloner;
  * @phpstan-type CollectionData array{pagination: PaginationData|null, sort: array<string, string>|null, filters: array<string, Data>}
  * @phpstan-type ProblemData array{members: array<string, string>, exception: string, statusOrigin: string}
  * @phpstan-type Captured array{result?: ResultData, pagination?: PaginationData, sort?: array<string, string>, filters?: array<string, Data>, exception?: \Throwable}
+ *
+ * @internal
  */
 final class OstrelDataCollector extends AbstractDataCollector implements EventSubscriberInterface
 {

@@ -15,6 +15,8 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * A pagination query parameter is not a positive integer.
+ *
+ * @internal
  */
 #[Problem]
 final class InvalidPaginationException extends BadRequestHttpException

@@ -20,6 +20,8 @@ use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
 
 /**
  * Resolves the Pagination argument of paginated #[GetList] routes (ADR 0011).
+ *
+ * @internal
  */
 final readonly class PaginationValueResolver implements ValueResolverInterface
 {

@@ -18,6 +18,8 @@ use Symfony\Component\HttpFoundation\AcceptHeader;
  * Each enabled format gets the quality of the most specific Accept range
  * matching its canonical media type; aliases only count when requested
  * explicitly. The highest quality wins, ties go to the configuration order.
+ *
+ * @internal
  */
 final readonly class FormatNegotiator
 {

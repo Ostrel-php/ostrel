@@ -14,6 +14,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Tells whether a request gets problem responses (ADR 0010).
+ *
+ * @internal
  */
 final readonly class ProblemScope
 {

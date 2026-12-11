@@ -15,6 +15,8 @@ use Symfony\Component\ObjectMapper\ObjectMapperInterface;
 
 /**
  * Builds the envelope of #[GetList] responses (ADR 0011).
+ *
+ * @internal
  */
 final readonly class CollectionRepresentation
 {

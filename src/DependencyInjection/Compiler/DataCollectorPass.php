@@ -15,6 +15,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
  * Removes the data collector when the profiler is not enabled (ADR 0016).
+ *
+ * @internal
  */
 final class DataCollectorPass implements CompilerPassInterface
 {

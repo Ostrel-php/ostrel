@@ -22,6 +22,8 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryString;
  * parameters reserved by pagination and sorting (ADR 0013).
  *
  * Covers controllers registered as services and routes declared on DTOs.
+ *
+ * @internal
  */
 final class ReservedParametersPass implements CompilerPassInterface
 {

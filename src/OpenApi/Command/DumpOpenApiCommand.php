@@ -22,6 +22,8 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * Writes the OpenAPI document, for CI, exports and client generation (ADR 0014).
+ *
+ * @internal
  */
 #[AsCommand(name: 'ostrel:openapi:dump', description: 'Dumps the OpenAPI document of the API')]
 final class DumpOpenApiCommand extends Command

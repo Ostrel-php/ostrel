@@ -17,6 +17,8 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * The exception provides it through a public "instance" property; otherwise
  * a correlation identifier is generated, unless disabled.
+ *
+ * @internal
  */
 final class ProblemInstances implements ResetInterface
 {

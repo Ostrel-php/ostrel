@@ -15,6 +15,8 @@ use Symfony\Component\HttpKernel\Exception\NotAcceptableHttpException;
 
 /**
  * No format enabled in the view layer is acceptable to the client.
+ *
+ * @internal
  */
 #[Problem]
 final class NotAcceptableFormatException extends NotAcceptableHttpException

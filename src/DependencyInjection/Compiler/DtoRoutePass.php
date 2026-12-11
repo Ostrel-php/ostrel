@@ -22,6 +22,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * registers the handlers as controllers.
  *
  * Must run before RegisterControllerArgumentLocatorsPass.
+ *
+ * @internal
  */
 final class DtoRoutePass implements CompilerPassInterface
 {

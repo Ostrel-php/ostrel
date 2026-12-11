@@ -25,6 +25,8 @@ use Symfony\Component\Serializer\SerializerInterface;
  * Renders errors as RFC 9457 problems in the negotiated format (ADR 0010).
  *
  * Decorates the "error_renderer" service; requests out of scope go to it.
+ *
+ * @internal
  */
 final readonly class ProblemErrorRenderer implements ErrorRendererInterface
 {

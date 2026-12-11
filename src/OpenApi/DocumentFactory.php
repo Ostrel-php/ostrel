@@ -38,6 +38,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * Builds the OpenAPI document of the Ostrel routes (ADR 0014).
+ *
+ * @internal
  */
 final readonly class DocumentFactory
 {

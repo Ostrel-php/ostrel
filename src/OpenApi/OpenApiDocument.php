@@ -19,6 +19,8 @@ use Symfony\Component\Config\Resource\ReflectionClassResource;
  * The OpenAPI document, built once and stored in the cache directory (ADR 0014).
  *
  * In debug mode, it is rebuilt when a route or a described class changes.
+ *
+ * @internal
  */
 final readonly class OpenApiDocument
 {

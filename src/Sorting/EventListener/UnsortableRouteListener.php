@@ -19,6 +19,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
 /**
  * Rejects a sort parameter sent to a #[GetList] route without sortable fields,
  * rather than ignoring it (ADR 0013).
+ *
+ * @internal
  */
 final readonly class UnsortableRouteListener implements EventSubscriberInterface
 {

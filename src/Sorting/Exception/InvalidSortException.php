@@ -15,6 +15,8 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * The sort parameter is invalid or not supported by the route.
+ *
+ * @internal
  */
 #[Problem]
 final class InvalidSortException extends BadRequestHttpException

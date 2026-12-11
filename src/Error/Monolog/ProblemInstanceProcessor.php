@@ -17,6 +17,8 @@ use Ostrel\Error\ProblemInstances;
 /**
  * Adds the problem instance to the log record of an exception, so that a
  * correlation identifier given to a client can be found in the logs (ADR 0010).
+ *
+ * @internal
  */
 final readonly class ProblemInstanceProcessor implements ProcessorInterface
 {

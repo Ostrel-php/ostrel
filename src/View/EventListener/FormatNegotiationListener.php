@@ -23,6 +23,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * Runs right after the router, so that an unacceptable request fails
  * before its controller runs.
+ *
+ * @internal
  */
 final readonly class FormatNegotiationListener implements EventSubscriberInterface
 {

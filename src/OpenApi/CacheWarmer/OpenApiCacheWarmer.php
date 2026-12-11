@@ -15,6 +15,8 @@ use Symfony\Component\HttpKernel\CacheWarmer\CacheWarmerInterface;
 
 /**
  * Builds the OpenAPI document at cache warmup, so that requests never do (ADR 0014).
+ *
+ * @internal
  */
 final readonly class OpenApiCacheWarmer implements CacheWarmerInterface
 {

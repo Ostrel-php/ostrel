@@ -12,6 +12,8 @@ namespace Ostrel\Pagination;
 
 /**
  * Application-wide pagination settings, from "ostrel.pagination" (ADR 0011).
+ *
+ * @internal
  */
 final readonly class PaginationSettings
 {

@@ -12,6 +12,8 @@ namespace Ostrel\View;
 
 /**
  * What decided the status code of a response, shown in the profiler (ADR 0016).
+ *
+ * @internal
  */
 enum StatusSource: string
 {

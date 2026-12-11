@@ -22,6 +22,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
 /**
  * Applies the status of #[Problem] and resolves the problem instance,
  * before Symfony logs the exception (ADR 0010).
+ *
+ * @internal
  */
 final readonly class ProblemExceptionListener implements EventSubscriberInterface
 {

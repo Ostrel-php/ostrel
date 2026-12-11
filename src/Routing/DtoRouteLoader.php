@@ -20,6 +20,8 @@ use Symfony\Component\Routing\RouteCollection;
  *
  * Each route targets its handler, built exactly like a route declared on
  * an invokable controller. Import it with the "ostrel.dto_routes" resource.
+ *
+ * @internal
  */
 final class DtoRouteLoader extends AttributeRouteControllerLoader
 {

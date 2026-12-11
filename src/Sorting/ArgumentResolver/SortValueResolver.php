@@ -19,6 +19,8 @@ use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
 
 /**
  * Resolves the Sort argument of #[GetList] routes with sortable fields (ADR 0013).
+ *
+ * @internal
  */
 final readonly class SortValueResolver implements ValueResolverInterface
 {

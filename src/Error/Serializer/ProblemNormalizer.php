@@ -24,6 +24,8 @@ use Symfony\Component\Serializer\SerializerInterface;
  * RFC 9457 and #[Problem] (ADR 0010).
  *
  * Only acts on the problems rendered by the Ostrel error renderer.
+ *
+ * @internal
  */
 final class ProblemNormalizer implements NormalizerInterface, SerializerAwareInterface
 {

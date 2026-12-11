@@ -31,6 +31,8 @@ use Symfony\Component\Serializer\Encoder\JsonEncode;
  * Delegates to the Symfony #[Serialize] listener. Runs before the Symfony
  * controller attributes listener (10000): setting the response stops the
  * propagation, so an explicit #[Serialize] is not handled twice.
+ *
+ * @internal
  */
 final readonly class ViewListener implements EventSubscriberInterface
 {

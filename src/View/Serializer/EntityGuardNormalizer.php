@@ -19,6 +19,8 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  * Only acts when the serialization context carries CONTEXT_KEY, set by the
  * Ostrel view layer. Registered before the other normalizers, it also
  * catches entities nested in DTOs.
+ *
+ * @internal
  */
 final readonly class EntityGuardNormalizer implements NormalizerInterface
 {

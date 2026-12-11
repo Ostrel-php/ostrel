@@ -17,6 +17,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * Passes the "framework.exceptions" configuration to the Ostrel exception
  * listener, so that it takes precedence over #[Problem] status codes, and
  * to the OpenAPI document factory and the data collector, which describe them.
+ *
+ * @internal
  */
 final class ExceptionMappingPass implements CompilerPassInterface
 {
