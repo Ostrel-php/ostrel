@@ -144,6 +144,8 @@ Design decisions are recorded as ADRs[^adr].
 | [0020](adr/0020-documentation-site.md) | Documentation site |
 | [0021](adr/0021-public-api-and-compatibility.md) | Public API and backward compatibility |
 | [0022](adr/0022-cursor-pagination.md) | Cursor pagination |
+| [0023](adr/0023-api-versioning.md) | API versioning |
+| [0024](adr/0024-authentication-problems.md) | Authentication errors as problems |
 
 [^dto]: Data Transfer Object: a plain object carrying data across a boundary, here between HTTP and the application.
 [^adr]: Architecture Decision Record: a short document capturing one design decision, its context and its consequences.

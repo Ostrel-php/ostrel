@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-09
+- **Amended:** 2026-12-11 (uploaded files, exceptions whose status cannot be known, one document per API version)
 
 ## Context
 
@@ -37,11 +38,11 @@ Only Ostrel routes are described: a plain Symfony route does not carry enough me
 ### What is inferred
 
 - **Operations:** path, method and path parameters; `requirements` become `pattern`.
-- **Request body:** the DTO of the `#[MapRequestPayload]` parameter, or the DTO declaring the route.
+- **Request body:** the DTO of the `#[MapRequestPayload]` parameter, or the DTO declaring the route. Without them, the files of the `#[MapUploadedFile]` parameters, as a `multipart/form-data` object: a file is `type: string` with `contentMediaType: application/octet-stream`, a list of files an array of them, and the `mimeTypes` of a `File` constraint give the `contentType` of the encoding. Their `validationFailedStatusCode` (`422` by default) is listed with the problems.
 - **Response:** the status given by `status` or by the rules of [ADR 0009](0009-view-layer.md); the schema of the returned type, or of the target of `map:`; `204` without content for `null`.
 - **Collections:** the `items`, `pagination` and `links` envelope, without `pagination` and `links` for `pagination: false`; the `page` and `itemsPerPage` query parameters with their configured names and limits; the `sort` parameter with an `enum` of the accepted fields (`title`, `-title`, ...) and its default; the properties of the `#[MapFilter]` or `#[MapQueryString]` DTO as query parameters, nested properties using the bracket notation (`price[gte]`).
 - **Media types:** every enabled format (`application/json`, `application/xml`) shares the same schema.
-- **Problems:** a shared `Problem` schema, served as `application/problem+json` and `application/problem+xml`. Every operation lists the problems it can produce: `400` for invalid filters, sorts and pagination, `406` when the format is negotiated, `400` (malformed body), `415` (unsupported format) and the `validationFailedStatusCode` of `#[MapRequestPayload]` (`422` by default), the `validationFailedStatusCode` of `#[MapFilter]` and `#[MapQueryString]`, and the exceptions declared with `#[ApiDoc]`. The status of a declared exception comes from `framework.exceptions`, then `#[Problem]`, then the exception itself when it is an HTTP exception built without arguments, `500` otherwise. A problem type with a `type`, a `title` or extension members gets its own schema extending `Problem`; several problems sharing a status are combined with `anyOf`.
+- **Problems:** a shared `Problem` schema, served as `application/problem+json` and `application/problem+xml`. Every operation lists the problems it can produce: `400` for invalid filters, sorts and pagination, `406` when the format is negotiated, `400` (malformed body), `415` (unsupported format) and the `validationFailedStatusCode` of `#[MapRequestPayload]` (`422` by default), the `validationFailedStatusCode` of `#[MapFilter]` and `#[MapQueryString]`, and the exceptions declared with `#[ApiDoc]`. The status of a declared exception comes from `framework.exceptions`, then `#[Problem]`, then the exception itself when it is an HTTP exception built without arguments, `500` when it is not an HTTP exception. An HTTP exception whose status cannot be known this way, such as `UnauthorizedHttpException`, fails the build of the document with a message asking for `#[Problem(status: ...)]`: it would be described as a `500`. A problem type with a `type`, a `title` or extension members gets its own schema extending `Problem`; several problems sharing a status are combined with `anyOf`.
 
 ### Validation constraints
 
@@ -75,6 +76,7 @@ Constraints without a JSON Schema equivalent (`Callback`, `Expression`, `Time`, 
   #[ApiDoc(summary: 'Order a book', tags: ['Orders'], deprecated: true, problems: [OutOfStockException::class])]
   ```
 
+- With API versions ([ADR 0023](0023-api-versioning.md)), a document is built per version.
 - Services implementing `OpenApiProcessorInterface`, autoconfigured, receive the final document and may change it (`securitySchemes`, `servers`, examples, extra routes), in the order of their tag priority. Empty JSON objects are `\stdClass` instances in the document they receive.
 
 ## Consequences
