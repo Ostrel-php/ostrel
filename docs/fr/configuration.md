@@ -1,7 +1,7 @@
 ---
 title: Configuration
 description: Toutes les options du bundle Ostrel, avec leur valeur par défaut.
-source_blob: 7a3aba17624a
+source_blob: 1683590c5f55
 ---
 
 Ostrel se configure sous la clé `ostrel`, généralement dans `config/packages/ostrel.yaml`. La recipe Flex crée ce fichier avec toutes les options et leur valeur par défaut. Chaque option est facultative : une configuration vide fonctionne.
@@ -54,6 +54,12 @@ ostrel:
     sorting:
         # Query parameter of the sort order, such as "-publishedAt,title"
         parameter: sort
+
+    versioning:
+        # Path prefix of the routes of a version, enabled by #[ApiVersion]
+        prefix: /v{version}
+        # Deprecated versions, with the date of the deprecation, and optionally a sunset date and a link
+        deprecated: {}
 ```
 
 | Option | Guide |
@@ -62,6 +68,7 @@ ostrel:
 | `errors` | [Erreurs](guides/errors.md) |
 | `openapi` | [OpenAPI](guides/openapi.md) |
 | `pagination`, `sorting` | [Collections](guides/collections.md) |
+| `versioning` | [Versions d'API](guides/versioning.md) |
 
 ## Désactiver une fonctionnalité
 

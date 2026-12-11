@@ -83,6 +83,14 @@ php bin/console ostrel:make:crud Book --pagination=cursor
 
 The list then receives a `CursorPagination`, returns a `CursorPage` and calls `paginateByCursor()`. Nullable fields are not sortable: rows where a sorted field is `NULL` would be skipped.
 
+### `--api-version`
+
+Serves the routes in a [version of the API](../guides/versioning.md): the controller and the DTOs declaring routes get `#[ApiVersion]`.
+
+```bash
+php bin/console ostrel:make:crud Book --api-version=2
+```
+
 ### `--style=dto`
 
 Declares the routes on the input DTOs, with a handler per route (see [Routes on DTOs](../guides/dto-routes.md)):

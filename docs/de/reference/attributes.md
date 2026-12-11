@@ -1,7 +1,7 @@
 ---
 title: Attribute und Klassen
 description: Alle Attribute von Ostrel mit ihren Argumenten sowie die Klassen, die ein Controller erhält oder zurückgibt.
-source_blob: 37298ea24827
+source_blob: fb9e437aa234
 ---
 
 ## Routen-Attribute
@@ -69,6 +69,16 @@ Ergänzt auf einer Controller-Methode, einer Controller-Klasse oder einem DTO, d
 
 Siehe [OpenAPI](../guides/openapi.md).
 
+## `#[ApiVersion]`
+
+Stellt auf einer Controller-Klasse, einer Controller-Methode oder einem DTO, das Routen deklariert, die Routen in einer oder mehreren Versionen der API bereit, unter dem Präfix jeder Version. Die Methode hat Vorrang vor der Klasse.
+
+| Argument | Typ | Bedeutung |
+|---|---|---|
+| `...$versions` | `string` | Eine oder mehrere Versionen, bestehend aus Buchstaben, Ziffern, `.`, `_` und `-` |
+
+Siehe [API-Versionen](../guides/versioning.md).
+
 ## `#[FilterBy]`
 
 In `Ostrel\Bridge\Doctrine`. Teilt `QueryFilter` auf einer Eigenschaft eines Filter-DTOs mit, wie sie zu vergleichen ist.
@@ -120,12 +130,15 @@ Eines davon auf einer anderen Route anzufordern ist ein Fehler.
 | `Ostrel\Bridge\Doctrine\QueryFilter` | `apply(QueryBuilder $query, object $filter)`: fügt die Bedingungen eines Filter-DTOs hinzu |
 | `Ostrel\Bridge\Doctrine\QueryPaginator` | `paginate(QueryBuilder $query, Pagination $pagination, ...)`: sortiert, paginiert und mappt eine Abfrage. `paginateByCursor(QueryBuilder $query, CursorPagination $pagination, ...)` tut dasselbe mit einem Cursor |
 | `Ostrel\OpenApi\OpenApiProcessorInterface` | Von deinen Services implementiert, um das OpenAPI-Dokument zu ändern |
+| `Ostrel\Security\UnauthorizedHandler` | Entry Point und Failure Handler einer Firewall von Symfony Security, der `401` als Probleme beantwortet. Als `ostrel.security.unauthorized_handler` registriert, wenn `symfony/security-http` installiert ist, siehe [Authentifizierung](../cookbook/authentication.md) |
+
+`Ostrel\Security\UnauthorizedException`, das `401`-Problem, das er wirft, kann in `#[ApiDoc(problems: [...])]` aufgeführt werden.
 
 ## Befehle
 
 | Befehl | Verwendung |
 |---|---|
-| `ostrel:openapi:dump` | Schreibt das OpenAPI-Dokument. Optionen: `--format=json\|yaml`, `--output=<file>` |
+| `ostrel:openapi:dump` | Schreibt das OpenAPI-Dokument. Optionen: `--format=json\|yaml`, `--output=<file>`, `--api-version=<version>` |
 | `ostrel:make:*` | Generieren Code, siehe [Maker-Befehle](../tools/maker.md) |
 
 ## Kompatibilität
@@ -134,7 +147,7 @@ Die Attribute, Klassen und Services dieser Seite, `Ostrel\OstrelBundle`, die [Ko
 
 Ab Version 1.0 bricht eine Minor-Version die öffentliche API nie. Eine Funktion wird nur in einer Major-Version entfernt, nach einer Minor-Version, in der sie eine Deprecation auslöst. Vor 1.0 kann eine Minor-Version sie noch brechen: Das Changelog beschreibt dann, was zu ändern ist.
 
-Alle anderen Klassen sind mit `@internal` markiert, und PHPStan meldet ihre Verwendung in Ihrem Code. Nicht abgedeckt sind: der vom Maker geschriebene Code, der Ihrer Anwendung gehört, der Inhalt des OpenAPI-Dokuments, das Profiler-Panel und die Fehlermeldungen.
+Alle anderen Klassen sind mit `@internal` markiert, und PHPStan meldet ihre Verwendung in deinem Code. Nicht abgedeckt sind: der vom Maker geschriebene Code, der deiner Anwendung gehört, der Inhalt des OpenAPI-Dokuments, das Profiler-Panel und die Fehlermeldungen.
 
 Die Richtlinie ist in [ADR 0021](../../adr/0021-public-api-and-compatibility.md) beschrieben.
 

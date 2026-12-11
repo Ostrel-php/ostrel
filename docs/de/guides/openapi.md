@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: Das OpenAPI-3.1-Dokument deiner API, aus dem Code generiert.
-source_blob: bbaa3e7ed01d
+source_blob: 16b8929f6975
 ---
 
 Ostrel generiert das [OpenAPI 3.1][openapi]-Dokument deiner API aus dem, was der Code bereits deklariert: Routen, Payloads, Ausgabe-DTOs, Validierungs-Constraints, Collections und Probleme. Es ist kein OpenAPI-Attribut nötig.
@@ -35,6 +35,8 @@ Der Pfad ist standardmäßig nicht gesetzt, damit die Oberfläche der API nicht 
 
 Es ist keine Dokumentationsoberfläche enthalten: Jeder OpenAPI-Viewer kann das Dokument lesen.
 
+Mit [API-Versionen](versioning.md) hat jede Version ihr eigenes Dokument, bereitgestellt unter dem Präfix der Version (`/v2/openapi.json`) und mit `--api-version=2` geschrieben.
+
 ## Was beschrieben wird
 
 Beschrieben werden nur die mit einem Ostrel-Attribut deklarierten Routen: Ein Symfony-`#[Route]` sagt nicht genug über seine Antworten aus. Ein Prozessor kann weitere hinzufügen (siehe unten).
@@ -43,6 +45,7 @@ Beschrieben werden nur die mit einem Ostrel-Attribut deklarierten Routen: Ein Sy
 |---|---|
 | Route | Pfad, Methode und Pfadparameter; die `requirements` von String-Parametern werden zu einem `pattern` |
 | `#[MapRequestPayload]` oder das DTO, das die Route deklariert | Request-Body |
+| `#[MapUploadedFile]` | Ein `multipart/form-data`-Request-Body, eine binäre Eigenschaft pro Datei; die `mimeTypes` eines `File`-Constraints ergeben ihren Content-Type |
 | Rückgabetyp oder das Ziel von `#[Serialize(map: ...)]` | Response-Body, mit dem Status der Route |
 | `#[GetList]` | Die Collection-Hülle, die Paginierungsparameter (Seitennummer oder Cursor) mit ihren Grenzen, der Parameter `sort` mit den akzeptierten Werten |
 | `#[MapFilter]`, `#[MapQueryString]` | Ein Query-Parameter pro Eigenschaft, `price[gte]` für verschachtelte Eigenschaften |
@@ -122,7 +125,7 @@ public function show(int $id): BookView
 | `deprecated` | Ob die Operation veraltet ist | Das Tag `@deprecated` des PHPDoc |
 | `problems` | Exceptions, mit denen die Operation antworten kann | Keine |
 
-Der Status einer deklarierten Exception stammt aus `framework.exceptions`, dann aus ihrem `#[Problem]`, dann aus der Exception selbst, wenn sie eine HTTP-Exception ist, etwa `NotFoundHttpException`; andernfalls `500`.
+Der Status einer deklarierten Exception stammt aus `framework.exceptions`, dann aus ihrem `#[Problem]`, dann aus der Exception selbst, wenn sie eine ohne Argumente erzeugte HTTP-Exception ist, etwa `NotFoundHttpException`; `500`, wenn sie keine HTTP-Exception ist. Eine HTTP-Exception, die ihren Status in ihrem Konstruktor erhält, etwa `UnauthorizedHttpException`, bricht die Erstellung des Dokuments ab: Deklariere ihren Status mit `#[Problem(status: 401)]`.
 
 ## Prozessoren
 

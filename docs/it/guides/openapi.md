@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: Il documento OpenAPI 3.1 della tua API, generato dal codice.
-source_blob: bbaa3e7ed01d
+source_blob: 16b8929f6975
 ---
 
 Ostrel genera il documento [OpenAPI 3.1][openapi] della tua API a partire da ciò che il codice dichiara già: rotte, payload, DTO di output, vincoli di validazione, collezioni e problemi. Non serve alcun attributo OpenAPI.
@@ -35,6 +35,8 @@ Il percorso non è impostato per impostazione predefinita, così che la superfic
 
 Non è inclusa alcuna interfaccia di documentazione: qualsiasi visualizzatore OpenAPI può leggere il documento.
 
+Con le [versioni dell'API](versioning.md), ogni versione ha il proprio documento, servito sotto il prefisso della versione (`/v2/openapi.json`) e scritto con `--api-version=2`.
+
 ## Cosa viene descritto
 
 Vengono descritte solo le rotte dichiarate con un attributo Ostrel: un `#[Route]` di Symfony non dice abbastanza sulle sue risposte. Un processor può aggiungerne altre (vedi sotto).
@@ -43,6 +45,7 @@ Vengono descritte solo le rotte dichiarate con un attributo Ostrel: un `#[Route]
 |---|---|
 | Rotta | Percorso, metodo e parametri del percorso; i `requirements` dei parametri stringa diventano un `pattern` |
 | `#[MapRequestPayload]`, o il DTO che dichiara la rotta | Corpo della richiesta |
+| `#[MapUploadedFile]` | Un corpo della richiesta `multipart/form-data`, una proprietà binaria per file; i `mimeTypes` di un vincolo `File` ne indicano il tipo di contenuto |
 | Tipo di ritorno, o la destinazione di `#[Serialize(map: ...)]` | Corpo della risposta, con lo stato della rotta |
 | `#[GetList]` | L'involucro della collezione, i parametri di paginazione (numero di pagina o cursore) con i loro limiti, il parametro `sort` con i valori accettati |
 | `#[MapFilter]`, `#[MapQueryString]` | Un parametro della query string per proprietà, `price[gte]` per le proprietà annidate |
@@ -122,7 +125,7 @@ public function show(int $id): BookView
 | `deprecated` | Se l'operazione è deprecata | Il tag `@deprecated` del PHPDoc |
 | `problems` | Eccezioni con cui l'operazione può rispondere | Nessuna |
 
-Lo stato di un'eccezione dichiarata proviene da `framework.exceptions`, poi dal suo `#[Problem]`, poi dall'eccezione stessa quando è un'eccezione HTTP, come `NotFoundHttpException`; altrimenti `500`.
+Lo stato di un'eccezione dichiarata proviene da `framework.exceptions`, poi dal suo `#[Problem]`, poi dall'eccezione stessa quando è un'eccezione HTTP costruita senza argomenti, come `NotFoundHttpException`; `500` quando non è un'eccezione HTTP. Un'eccezione HTTP che riceve il proprio stato nel costruttore, come `UnauthorizedHttpException`, interrompe la costruzione del documento: dichiarane lo stato con `#[Problem(status: 401)]`.
 
 ## Processor
 

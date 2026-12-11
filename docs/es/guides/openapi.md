@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: El documento OpenAPI 3.1 de tu API, generado a partir del código.
-source_blob: bbaa3e7ed01d
+source_blob: 16b8929f6975
 ---
 
 Ostrel genera el documento [OpenAPI 3.1][openapi] de tu API a partir de lo que el código ya declara: rutas, payloads, DTO de salida, restricciones de validación, colecciones y problemas. No hace falta ningún atributo de OpenAPI.
@@ -35,6 +35,8 @@ La ruta no está definida por defecto, para que la superficie de la API no se pu
 
 No se incluye ninguna interfaz de documentación: cualquier visor de OpenAPI puede leer el documento.
 
+Con [versiones de la API](versioning.md), cada versión tiene su propio documento, servido bajo el prefijo de la versión (`/v2/openapi.json`) y escrito con `--api-version=2`.
+
 ## Qué se describe
 
 Solo se describen las rutas declaradas con un atributo de Ostrel: un `#[Route]` de Symfony no dice lo suficiente sobre sus respuestas. Un procesador puede añadir otras (ver más abajo).
@@ -43,6 +45,7 @@ Solo se describen las rutas declaradas con un atributo de Ostrel: un `#[Route]` 
 |---|---|
 | Ruta | Ruta, método y parámetros de ruta; los `requirements` de los parámetros de tipo string se convierten en un `pattern` |
 | `#[MapRequestPayload]`, o el DTO que declara la ruta | Cuerpo de la petición |
+| `#[MapUploadedFile]` | Un cuerpo de petición `multipart/form-data`, con una propiedad binaria por archivo; los `mimeTypes` de una restricción `File` dan su tipo de contenido |
 | Tipo de retorno, o el destino de `#[Serialize(map: ...)]` | Cuerpo de la respuesta, con el estado de la ruta |
 | `#[GetList]` | El envoltorio de la colección, los parámetros de paginación (número de página o cursor) con sus límites, el parámetro `sort` con los valores aceptados |
 | `#[MapFilter]`, `#[MapQueryString]` | Un parámetro de consulta por propiedad, `price[gte]` para las propiedades anidadas |
@@ -122,7 +125,7 @@ public function show(int $id): BookView
 | `deprecated` | Si la operación está obsoleta | La etiqueta `@deprecated` del PHPDoc |
 | `problems` | Excepciones con las que puede responder la operación | Ninguna |
 
-El estado de una excepción declarada viene de `framework.exceptions`, después de su `#[Problem]`, y después de la propia excepción cuando es una excepción HTTP, como `NotFoundHttpException`; en otro caso, `500`.
+El estado de una excepción declarada viene de `framework.exceptions`, después de su `#[Problem]`, y después de la propia excepción cuando es una excepción HTTP construida sin argumentos, como `NotFoundHttpException`; `500` cuando no es una excepción HTTP. Una excepción HTTP que recibe su estado en su constructor, como `UnauthorizedHttpException`, detiene la construcción del documento: declara su estado con `#[Problem(status: 401)]`.
 
 ## Procesadores
 

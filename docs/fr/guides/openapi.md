@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: Le document OpenAPI 3.1 de votre API, généré à partir du code.
-source_blob: bbaa3e7ed01d
+source_blob: 16b8929f6975
 ---
 
 Ostrel génère le document [OpenAPI 3.1][openapi] de votre API à partir de ce que le code déclare déjà : routes, payloads, DTO de sortie, contraintes de validation, collections et problèmes. Aucun attribut OpenAPI n'est nécessaire.
@@ -35,6 +35,8 @@ Le chemin n'est pas défini par défaut, pour que la surface de l'API ne soit pa
 
 Aucune interface de documentation n'est fournie : n'importe quel visualiseur OpenAPI peut lire le document.
 
+Avec les [versions d'API](versioning.md), chaque version a son propre document, servi sous le préfixe de la version (`/v2/openapi.json`) et écrit avec `--api-version=2`.
+
 ## Ce qui est décrit
 
 Seules les routes déclarées avec un attribut Ostrel sont décrites : un `#[Route]` Symfony n'en dit pas assez sur ses réponses. Un processor peut en ajouter d'autres (voir plus bas).
@@ -43,6 +45,7 @@ Seules les routes déclarées avec un attribut Ostrel sont décrites : un `#[Rou
 |---|---|
 | Route | Chemin, méthode et paramètres du chemin ; les `requirements` des paramètres de type chaîne deviennent un `pattern` |
 | `#[MapRequestPayload]`, ou le DTO qui déclare la route | Corps de la requête |
+| `#[MapUploadedFile]` | Un corps de requête `multipart/form-data`, une propriété binaire par fichier ; les `mimeTypes` d'une contrainte `File` donnent son type de contenu |
 | Type de retour, ou la cible de `#[Serialize(map: ...)]` | Corps de la réponse, avec le statut de la route |
 | `#[GetList]` | L'enveloppe de collection, les paramètres de pagination (numéro de page ou curseur) avec leurs limites, le paramètre `sort` avec les valeurs acceptées |
 | `#[MapFilter]`, `#[MapQueryString]` | Un paramètre de query string par propriété, `price[gte]` pour les propriétés imbriquées |
@@ -122,7 +125,7 @@ public function show(int $id): BookView
 | `deprecated` | Indique si l'opération est dépréciée | Le tag `@deprecated` de la PHPDoc |
 | `problems` | Exceptions que l'opération peut renvoyer | Aucune |
 
-Le statut d'une exception déclarée vient de `framework.exceptions`, puis de son `#[Problem]`, puis de l'exception elle-même lorsque c'est une exception HTTP, comme `NotFoundHttpException` ; `500` sinon.
+Le statut d'une exception déclarée vient de `framework.exceptions`, puis de son `#[Problem]`, puis de l'exception elle-même lorsque c'est une exception HTTP construite sans arguments, comme `NotFoundHttpException` ; `500` lorsque ce n'est pas une exception HTTP. Une exception HTTP qui reçoit son statut dans son constructeur, comme `UnauthorizedHttpException`, interrompt la construction du document : déclarez son statut avec `#[Problem(status: 401)]`.
 
 ## Processors
 

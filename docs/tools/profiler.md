@@ -27,7 +27,7 @@ Open it, then select the **Ostrel** panel. The last requests are also listed at 
 
 | Section | Content |
 |---|---|
-| Route | The name, the attribute and the controller, or the DTO and its handler. For `#[GetList]`: pagination (by page number or by cursor), page size, sortable fields and default sort |
+| Route | The name, the attribute and the controller, or the DTO and its handler. For `#[GetList]`: pagination (by page number or by cursor), page size, sortable fields and default sort. The [API version](../guides/versioning.md) and its deprecation |
 | Content negotiation | The `Accept` header received, the enabled media types, the selected format, and whether the route fixed it |
 | Status | The status code and its source: the `status` of the route, an explicit `#[Serialize]`, the `204` of a `null` result, the default `200`, a `Response` returned by the controller, or an error |
 | Collection | The page, the page size and the total, or the cursor received and whether a next or previous page exists; the sort order applied, and the filter DTO with its values |

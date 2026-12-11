@@ -1,7 +1,7 @@
 ---
 title: Web Profiler
 description: Veja qual regra produziu o formato, o status e o problema de uma resposta.
-source_blob: e8f623182703
+source_blob: 96136af2e91d
 ---
 
 O Ostrel toma várias decisões entre a rota e a resposta: o formato, o código de status, a página, a ordenação, o problema. Quando uma resposta não é a esperada, o painel do Ostrel no [profiler do Symfony][profiler] mostra qual regra a produziu e o que o controller retornou.
@@ -28,7 +28,7 @@ Abra-o e, em seguida, selecione o painel **Ostrel**. As últimas requisições t
 
 | Seção | Conteúdo |
 |---|---|
-| Rota | O nome, o atributo e o controller, ou o DTO e o seu handler. Para `#[GetList]`: paginação (por número de página ou por cursor), tamanho de página, campos ordenáveis e ordenação padrão |
+| Rota | O nome, o atributo e o controller, ou o DTO e o seu handler. Para `#[GetList]`: paginação (por número de página ou por cursor), tamanho de página, campos ordenáveis e ordenação padrão. A [versão da API](../guides/versioning.md) e a sua obsolescência |
 | Negociação de conteúdo | O cabeçalho `Accept` recebido, os media types ativados, o formato selecionado e se a rota o fixou |
 | Status | O código de status e a sua origem: o `status` da rota, um `#[Serialize]` explícito, o `204` de um resultado `null`, o `200` padrão, uma `Response` retornada pelo controller ou um erro |
 | Coleção | A página, o tamanho de página e o total, ou o cursor recebido e se existe uma página seguinte ou anterior; a ordenação aplicada e o DTO de filtro com os seus valores |

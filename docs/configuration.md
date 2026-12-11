@@ -53,6 +53,12 @@ ostrel:
     sorting:
         # Query parameter of the sort order, such as "-publishedAt,title"
         parameter: sort
+
+    versioning:
+        # Path prefix of the routes of a version, enabled by #[ApiVersion]
+        prefix: /v{version}
+        # Deprecated versions, with the date of the deprecation, and optionally a sunset date and a link
+        deprecated: {}
 ```
 
 | Option | Guide |
@@ -61,6 +67,7 @@ ostrel:
 | `errors` | [Errors](guides/errors.md) |
 | `openapi` | [OpenAPI](guides/openapi.md) |
 | `pagination`, `sorting` | [Collections](guides/collections.md) |
+| `versioning` | [API versions](guides/versioning.md) |
 
 ## Disabling a feature
 

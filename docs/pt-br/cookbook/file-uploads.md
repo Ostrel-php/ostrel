@@ -1,7 +1,7 @@
 ---
 title: Upload de arquivos
 description: Receba um arquivo em uma rota Ostrel com MapUploadedFile, valide-o e descreva-o no OpenAPI.
-source_blob: c178580451a3
+source_blob: af652b5a1e05
 ---
 
 Um arquivo é enviado como `multipart/form-data`, não como JSON: `#[MapRequestPayload]` não se aplica. O atributo `#[MapUploadedFile]` do Symfony entrega o arquivo ao controller, e o valida.
@@ -89,30 +89,21 @@ Um arquivo que viola uma restrição gera um problema `422`, com uma violação 
 
 ## OpenAPI
 
-O documento OpenAPI ainda não descreve o arquivo enviado. Adicione o corpo da requisição, e a resposta `422`, com um [processor](../guides/openapi.md#processors):
+O [documento OpenAPI](../guides/openapi.md) descreve a rota com um corpo de requisição `multipart/form-data`: uma propriedade binária por arquivo, obrigatória a menos que o argumento seja opcional, e o problema `422`.
 
-```php
-namespace App\OpenApi;
-
-use Ostrel\OpenApi\OpenApiProcessorInterface;
-
-final class CoverUploadProcessor implements OpenApiProcessorInterface
+```json
 {
-    public function process(array $document): array
-    {
-        $document['paths']['/books/{id}/cover']['post']['requestBody'] = [
-            'required' => true,
-            'content' => ['multipart/form-data' => [
-                'schema' => ['type' => 'object', 'properties' => ['cover' => ['type' => 'string']], 'required' => ['cover']],
-                'encoding' => ['cover' => ['contentType' => 'image/png, image/jpeg']],
-            ]],
-        ];
-        $document['paths']['/books/{id}/cover']['post']['responses']['422'] = [
-            'description' => 'Unprocessable Content',
-            'content' => ['application/problem+json' => ['schema' => ['$ref' => '#/components/schemas/Problem']]],
-        ];
-
-        return $document;
+    "required": true,
+    "content": {
+        "multipart/form-data": {
+            "schema": {
+                "type": "object",
+                "properties": {"cover": {"type": "string", "contentMediaType": "application/octet-stream"}},
+                "required": ["cover"]
+            }
+        }
     }
 }
 ```
+
+Os `mimeTypes` de uma restrição `File`, como `new Assert\File(mimeTypes: ['image/png', 'image/jpeg'])`, são informados como o tipo de conteúdo do arquivo no `encoding` do corpo. `extensions` não é descrito.

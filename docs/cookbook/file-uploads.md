@@ -88,30 +88,21 @@ A file that breaks a constraint gives a `422` problem, with a violation per brok
 
 ## OpenAPI
 
-The OpenAPI document does not describe the uploaded file yet. Add the request body, and the `422` response, with a [processor](../guides/openapi.md#processors):
+The [OpenAPI document](../guides/openapi.md) describes the route with a `multipart/form-data` request body: one binary property per file, required unless the argument is optional, and the `422` problem.
 
-```php
-namespace App\OpenApi;
-
-use Ostrel\OpenApi\OpenApiProcessorInterface;
-
-final class CoverUploadProcessor implements OpenApiProcessorInterface
+```json
 {
-    public function process(array $document): array
-    {
-        $document['paths']['/books/{id}/cover']['post']['requestBody'] = [
-            'required' => true,
-            'content' => ['multipart/form-data' => [
-                'schema' => ['type' => 'object', 'properties' => ['cover' => ['type' => 'string']], 'required' => ['cover']],
-                'encoding' => ['cover' => ['contentType' => 'image/png, image/jpeg']],
-            ]],
-        ];
-        $document['paths']['/books/{id}/cover']['post']['responses']['422'] = [
-            'description' => 'Unprocessable Content',
-            'content' => ['application/problem+json' => ['schema' => ['$ref' => '#/components/schemas/Problem']]],
-        ];
-
-        return $document;
+    "required": true,
+    "content": {
+        "multipart/form-data": {
+            "schema": {
+                "type": "object",
+                "properties": {"cover": {"type": "string", "contentMediaType": "application/octet-stream"}},
+                "required": ["cover"]
+            }
+        }
     }
 }
 ```
+
+The `mimeTypes` of a `File` constraint, such as `new Assert\File(mimeTypes: ['image/png', 'image/jpeg'])`, are given as the content type of the file in the `encoding` of the body. `extensions` is not described.

@@ -1,7 +1,7 @@
 ---
 title: Web Profiler
 description: Descubre qué regla ha producido el formato, el estado y el problema de una respuesta.
-source_blob: e8f623182703
+source_blob: 96136af2e91d
 ---
 
 Ostrel toma varias decisiones entre la ruta y la respuesta: el formato, el código de estado, la página, el orden, el problema. Cuando una respuesta no es la esperada, el panel de Ostrel del [profiler de Symfony][profiler] muestra qué regla la ha producido y qué devolvió el controlador.
@@ -28,7 +28,7 @@ curl -si 'https://localhost/books?sort=-year' | grep -i x-debug-token-link
 
 | Sección | Contenido |
 |---|---|
-| Ruta | El nombre, el atributo y el controlador, o el DTO y su handler. Para `#[GetList]`: paginación (por número de página o por cursor), tamaño de página, campos ordenables y orden por defecto |
+| Ruta | El nombre, el atributo y el controlador, o el DTO y su handler. Para `#[GetList]`: paginación (por número de página o por cursor), tamaño de página, campos ordenables y orden por defecto. La [versión de la API](../guides/versioning.md) y su deprecación |
 | Negociación de contenido | La cabecera `Accept` recibida, los tipos de medio activados, el formato seleccionado y si la ruta lo fijó |
 | Estado | El código de estado y su origen: el `status` de la ruta, un `#[Serialize]` explícito, el `204` de un resultado `null`, el `200` por defecto, una `Response` devuelta por el controlador, o un error |
 | Colección | La página, el tamaño de página y el total, o el cursor recibido y si existe una página siguiente o anterior; el orden aplicado, y el DTO de filtro con sus valores |

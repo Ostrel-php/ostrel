@@ -34,6 +34,8 @@ The path is not set by default, so that the surface of the API is not published 
 
 No documentation interface is bundled: any OpenAPI viewer can read the document.
 
+With [API versions](versioning.md), each version has its own document, served under the prefix of the version (`/v2/openapi.json`) and written with `--api-version=2`.
+
 ## What is described
 
 Only the routes declared with an Ostrel attribute are described: a Symfony `#[Route]` does not tell enough about its responses. A processor can add others (see below).
@@ -42,6 +44,7 @@ Only the routes declared with an Ostrel attribute are described: a Symfony `#[Ro
 |---|---|
 | Route | Path, method and path parameters; the `requirements` of string parameters become a `pattern` |
 | `#[MapRequestPayload]`, or the DTO declaring the route | Request body |
+| `#[MapUploadedFile]` | A `multipart/form-data` request body, a binary property per file; the `mimeTypes` of a `File` constraint give its content type |
 | Return type, or the target of `#[Serialize(map: ...)]` | Response body, with the status of the route |
 | `#[GetList]` | The collection envelope, the pagination parameters (page number or cursor) with their limits, the `sort` parameter with the accepted values |
 | `#[MapFilter]`, `#[MapQueryString]` | One query parameter per property, `price[gte]` for nested properties |
@@ -121,7 +124,7 @@ public function show(int $id): BookView
 | `deprecated` | Whether the operation is deprecated | The `@deprecated` tag of the PHPDoc |
 | `problems` | Exceptions the operation may answer with | None |
 
-The status of a declared exception comes from `framework.exceptions`, then from its `#[Problem]`, then from the exception itself when it is an HTTP exception, such as `NotFoundHttpException`; `500` otherwise.
+The status of a declared exception comes from `framework.exceptions`, then from its `#[Problem]`, then from the exception itself when it is an HTTP exception built without arguments, such as `NotFoundHttpException`; `500` when it is not an HTTP exception. An HTTP exception that receives its status in its constructor, such as `UnauthorizedHttpException`, stops the build of the document: declare its status with `#[Problem(status: 401)]`.
 
 ## Processors
 

@@ -68,6 +68,16 @@ On a controller method, a controller class or a DTO declaring routes, completes 
 
 See [OpenAPI](../guides/openapi.md).
 
+## `#[ApiVersion]`
+
+On a controller class, a controller method or a DTO declaring routes, serves the routes in one or more versions of the API, under the prefix of each version. The method takes precedence over the class.
+
+| Argument | Type | Meaning |
+|---|---|---|
+| `...$versions` | `string` | One or more versions, made of letters, digits, `.`, `_` and `-` |
+
+See [API versions](../guides/versioning.md).
+
 ## `#[FilterBy]`
 
 In `Ostrel\Bridge\Doctrine`. On a property of a filter DTO, tells `QueryFilter` how to compare it.
@@ -119,12 +129,15 @@ Asking for one of them on another route is an error.
 | `Ostrel\Bridge\Doctrine\QueryFilter` | `apply(QueryBuilder $query, object $filter)`: adds the conditions of a filter DTO |
 | `Ostrel\Bridge\Doctrine\QueryPaginator` | `paginate(QueryBuilder $query, Pagination $pagination, ...)`: sorts, paginates and maps a query. `paginateByCursor(QueryBuilder $query, CursorPagination $pagination, ...)` does the same with a cursor |
 | `Ostrel\OpenApi\OpenApiProcessorInterface` | Implemented by your services to change the OpenAPI document |
+| `Ostrel\Security\UnauthorizedHandler` | Entry point and failure handler of a Symfony Security firewall, answering `401` as problems. Registered as `ostrel.security.unauthorized_handler` when `symfony/security-http` is installed, see [Authentication](../cookbook/authentication.md) |
+
+`Ostrel\Security\UnauthorizedException`, the `401` problem it throws, can be listed in `#[ApiDoc(problems: [...])]`.
 
 ## Commands
 
 | Command | Use |
 |---|---|
-| `ostrel:openapi:dump` | Writes the OpenAPI document. Options: `--format=json\|yaml`, `--output=<file>` |
+| `ostrel:openapi:dump` | Writes the OpenAPI document. Options: `--format=json\|yaml`, `--output=<file>`, `--api-version=<version>` |
 | `ostrel:make:*` | Generate code, see [Maker commands](../tools/maker.md) |
 
 ## Backward compatibility

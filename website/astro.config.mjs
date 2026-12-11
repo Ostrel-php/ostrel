@@ -57,6 +57,7 @@ export default defineConfig({
                         'guides/collections',
                         'guides/partial-updates',
                         'guides/openapi',
+                        'guides/versioning',
                     ],
                 },
                 {

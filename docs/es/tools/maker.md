@@ -1,7 +1,7 @@
 ---
 title: Comandos maker
 description: Genera controladores, DTO, filtros, handlers y API CRUD completas.
-source_blob: e11aa2039788
+source_blob: fa1a66d86a53
 ---
 
 Ostrel genera PHP simple que pertenece a tu aplicación: sin clase base y sin nada generado en tiempo de ejecución. Los comandos se basan en [MakerBundle][maker-bundle] y solo existen cuando está instalado:
@@ -83,6 +83,14 @@ php bin/console ostrel:make:crud Book --pagination=cursor
 ```
 
 La lista recibe entonces una `CursorPagination`, devuelve una `CursorPage` y llama a `paginateByCursor()`. Los campos nullable no son ordenables: las filas en las que un campo ordenado es `NULL` se omitirían.
+
+### `--api-version`
+
+Sirve las rutas en una [versión de la API](../guides/versioning.md): el controlador y los DTO que declaran rutas reciben `#[ApiVersion]`.
+
+```bash
+php bin/console ostrel:make:crud Book --api-version=2
+```
 
 ### `--style=dto`
 

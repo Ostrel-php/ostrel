@@ -1,7 +1,7 @@
 ---
 title: Attributs et classes
 description: Tous les attributs d'Ostrel, avec leurs arguments, et les classes qu'un controller reçoit ou retourne.
-source_blob: 37298ea24827
+source_blob: fb9e437aa234
 ---
 
 ## Attributs de route
@@ -69,6 +69,16 @@ Sur une méthode de controller, une classe de controller ou un DTO qui déclare 
 
 Voir [OpenAPI](../guides/openapi.md).
 
+## `#[ApiVersion]`
+
+Sur une classe de controller, une méthode de controller ou un DTO qui déclare des routes, sert les routes dans une ou plusieurs versions de l'API, sous le préfixe de chaque version. La méthode est prioritaire sur la classe.
+
+| Argument | Type | Signification |
+|---|---|---|
+| `...$versions` | `string` | Une ou plusieurs versions, composées de lettres, de chiffres, de `.`, de `_` et de `-` |
+
+Voir [Versions d'API](../guides/versioning.md).
+
 ## `#[FilterBy]`
 
 Dans `Ostrel\Bridge\Doctrine`. Sur une propriété d'un DTO de filtre, indique à `QueryFilter` comment la comparer.
@@ -120,12 +130,15 @@ Demander l'un d'eux sur une autre route est une erreur.
 | `Ostrel\Bridge\Doctrine\QueryFilter` | `apply(QueryBuilder $query, object $filter)` : ajoute les conditions d'un DTO de filtre |
 | `Ostrel\Bridge\Doctrine\QueryPaginator` | `paginate(QueryBuilder $query, Pagination $pagination, ...)` : trie, pagine et transforme une requête. `paginateByCursor(QueryBuilder $query, CursorPagination $pagination, ...)` fait de même avec un curseur |
 | `Ostrel\OpenApi\OpenApiProcessorInterface` | Implémentée par vos services pour modifier le document OpenAPI |
+| `Ostrel\Security\UnauthorizedHandler` | Point d'entrée et failure handler d'un firewall Symfony Security, qui répond aux `401` par des problèmes. Enregistré sous le nom `ostrel.security.unauthorized_handler` lorsque `symfony/security-http` est installé, voir [Authentification](../cookbook/authentication.md) |
+
+`Ostrel\Security\UnauthorizedException`, le problème `401` qu'il lève, peut être listé dans `#[ApiDoc(problems: [...])]`.
 
 ## Commandes
 
 | Commande | Usage |
 |---|---|
-| `ostrel:openapi:dump` | Écrit le document OpenAPI. Options : `--format=json\|yaml`, `--output=<file>` |
+| `ostrel:openapi:dump` | Écrit le document OpenAPI. Options : `--format=json\|yaml`, `--output=<file>`, `--api-version=<version>` |
 | `ostrel:make:*` | Génèrent du code, voir [Commandes maker](../tools/maker.md) |
 
 ## Compatibilité

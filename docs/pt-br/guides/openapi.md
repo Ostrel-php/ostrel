@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: O documento OpenAPI 3.1 da sua API, gerado a partir do código.
-source_blob: bbaa3e7ed01d
+source_blob: 16b8929f6975
 ---
 
 O Ostrel gera o documento [OpenAPI 3.1][openapi] da sua API a partir do que o código já declara: rotas, payloads, DTOs de saída, restrições de validação, coleções e problemas. Nenhum atributo OpenAPI é necessário.
@@ -35,6 +35,8 @@ O caminho não é definido por padrão, para que a superfície da API não seja 
 
 Nenhuma interface de documentação vem incluída: qualquer visualizador OpenAPI consegue ler o documento.
 
+Com [versões da API](versioning.md), cada versão tem o seu próprio documento, servido sob o prefixo da versão (`/v2/openapi.json`) e escrito com `--api-version=2`.
+
 ## O que é descrito
 
 Apenas as rotas declaradas com um atributo do Ostrel são descritas: um `#[Route]` do Symfony não diz o suficiente sobre as suas respostas. Um processor pode adicionar outras (veja abaixo).
@@ -43,6 +45,7 @@ Apenas as rotas declaradas com um atributo do Ostrel são descritas: um `#[Route
 |---|---|
 | Rota | Caminho, método e parâmetros do caminho; os `requirements` dos parâmetros string se tornam um `pattern` |
 | `#[MapRequestPayload]`, ou o DTO que declara a rota | Corpo da requisição |
+| `#[MapUploadedFile]` | Um corpo de requisição `multipart/form-data`, uma propriedade binária por arquivo; os `mimeTypes` de uma restrição `File` informam o seu tipo de conteúdo |
 | Tipo de retorno, ou o alvo de `#[Serialize(map: ...)]` | Corpo da resposta, com o status da rota |
 | `#[GetList]` | O envelope da coleção, os parâmetros de paginação (número de página ou cursor) com os seus limites, o parâmetro `sort` com os valores aceitos |
 | `#[MapFilter]`, `#[MapQueryString]` | Um parâmetro da query string por propriedade, `price[gte]` para as propriedades aninhadas |
@@ -122,7 +125,7 @@ public function show(int $id): BookView
 | `deprecated` | Se a operação está obsoleta | A tag `@deprecated` do PHPDoc |
 | `problems` | Exceções com que a operação pode responder | Nenhuma |
 
-O status de uma exceção declarada vem de `framework.exceptions`, depois do seu `#[Problem]`, depois da própria exceção quando ela é uma exceção HTTP, como `NotFoundHttpException`; caso contrário, `500`.
+O status de uma exceção declarada vem de `framework.exceptions`, depois do seu `#[Problem]`, depois da própria exceção quando ela é uma exceção HTTP construída sem argumentos, como `NotFoundHttpException`; `500` quando ela não é uma exceção HTTP. Uma exceção HTTP que recebe o seu status no construtor, como `UnauthorizedHttpException`, interrompe a construção do documento: declare o seu status com `#[Problem(status: 401)]`.
 
 ## Processors
 

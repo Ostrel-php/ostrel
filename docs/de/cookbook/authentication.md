@@ -1,7 +1,7 @@
 ---
 title: Authentifizierung
 description: Die Routen einer Ostrel-API mit Symfony Security schützen und 401 und 403 als Probleme beantworten.
-source_blob: 4edcf0933897
+source_blob: 84b3e9e59be9
 ---
 
 Ostrel kümmert sich nicht um Sicherheit: Das übernimmt [Symfony Security][symfony-security]. Diese Seite richtet eine API ein, die über einen Bearer-Token authentifiziert wird und deren Fehler als Probleme beantwortet werden.
@@ -110,44 +110,7 @@ Ein Benutzer ohne die Rolle erhält ein `403`-Problem, ohne dass etwas konfiguri
 
 ## 401 als Problem beantworten
 
-Ein fehlender oder ungültiger Token wird vom Authenticator selbst beantwortet, als reiner Text: Symfony erstellt diese Antwort, ohne eine Exception zu werfen, daher sieht Ostrel sie nie. Um ein Problem zu erhalten, wirf eine Exception aus dem Entry Point der Firewall und aus dem Failure Handler des Authenticators:
-
-```php
-namespace App\Security;
-
-use Ostrel\Attribute\Problem;
-use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
-
-#[Problem(status: 401)]
-final class Unauthorized extends UnauthorizedHttpException
-{
-}
-```
-
-```php
-namespace App\Security;
-
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Security\Core\Exception\AuthenticationException;
-use Symfony\Component\Security\Http\Authentication\AuthenticationFailureHandlerInterface;
-use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface;
-
-final readonly class UnauthorizedHandler implements AuthenticationEntryPointInterface, AuthenticationFailureHandlerInterface
-{
-    // No token
-    public function start(Request $request, ?AuthenticationException $authException = null): Response
-    {
-        throw new Unauthorized('Bearer', 'An access token is required.');
-    }
-
-    // Invalid token
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
-    {
-        throw new Unauthorized('Bearer error="invalid_token"', 'The access token is invalid.');
-    }
-}
-```
+Ein fehlender oder ungültiger Token wird von Symfony Security selbst beantwortet, als reiner Text: Der Entry Point der Firewall und der Failure Handler des Authenticators erstellen ihre Antwort, ohne eine Exception zu werfen, daher sieht die Fehlerbehandlung sie nie. Ostrel stellt für beide einen Handler bereit, registriert als `ostrel.security.unauthorized_handler`:
 
 ```yaml
 # config/packages/security.yaml
@@ -156,40 +119,51 @@ security:
         api:
             stateless: true
             provider: users
-            entry_point: App\Security\UnauthorizedHandler
+            entry_point: ostrel.security.unauthorized_handler
             access_token:
                 token_handler: App\Security\AccessTokenHandler
-                failure_handler: App\Security\UnauthorizedHandler
+                failure_handler: ostrel.security.unauthorized_handler
 ```
 
 ```http
 HTTP/1.1 401 Unauthorized
 Content-Type: application/problem+json
-WWW-Authenticate: Bearer error="invalid_token"
+WWW-Authenticate: Bearer
 
 {
     "type": "about:blank",
     "title": "Unauthorized",
     "status": 401,
-    "detail": "The access token is invalid.",
+    "detail": "Invalid credentials.",
     "instance": "urn:uuid:2c8e95be-2e9e-4548-adeb-f9a05284a449"
 }
 ```
 
-- `#[Problem]` sendet die Meldung als `detail` (siehe [Vertraulich gehaltene Meldungen](../guides/errors.md#vertraulich-gehaltene-meldungen)). Sein `status` teilt OpenAPI den Status mit, ohne die Exception zu erzeugen.
-- Das erste Argument von `UnauthorizedHttpException` ist der Header `WWW-Authenticate`, der in der Problem-Antwort erhalten bleibt.
-- Übergib die `AuthenticationException` nicht als vorherige Exception: Symfony würde sie in der Kette finden und die Authentifizierung erneut starten, mit der Meldung des Entry Points.
+- Ohne Token ist `detail` "Authentication is required to access this resource.". Bei einem ungültigen Token ist es die Meldung von Symfony Security, die nie verrät, ob der Benutzer existiert.
+- Das Problem folgt dem ausgehandelten Format und erhält einen Korrelationsbezeichner, wie jedes andere.
+- Der Header `WWW-Authenticate` ist `Bearer`. Für ein anderes Schema deklariere einen Service derselben Klasse mit deiner Challenge und verwende ihn stattdessen:
+
+```yaml
+# config/services.yaml
+services:
+    app.unauthorized_handler:
+        class: Ostrel\Security\UnauthorizedHandler
+        arguments: ['Basic realm="API"']
+```
+
+Das Design ist in [ADR 0024](../../adr/0024-authentication-problems.md) beschrieben.
 
 ## OpenAPI
 
 Ostrel liest `#[IsGranted]` nicht. Liste die Probleme der geschützten Routen mit [`#[ApiDoc]`](../reference/attributes.md#apidoc) auf und deklariere das Security Scheme mit einem [Prozessor](../guides/openapi.md#prozessoren):
 
 ```php
+use Ostrel\Security\UnauthorizedException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 #[Route('/books')]
 #[IsGranted('ROLE_USER')]
-#[ApiDoc(problems: [Unauthorized::class, AccessDeniedHttpException::class])]
+#[ApiDoc(problems: [UnauthorizedException::class, AccessDeniedHttpException::class])]
 final class BookController
 ```
 
