@@ -1,7 +1,7 @@
 ---
 title: Collections
 description: "Paginer, trier et filtrer des listes avec #[GetList]."
-source_blob: 0b3aa4869786
+source_blob: b80b4cccefa0
 ---
 
 Une route qui retourne une liste se déclare avec `#[GetList]`. Elle est paginée par défaut, et peut être triée et filtrée par le client.
@@ -223,7 +223,7 @@ GET /books?author=Frank%20Herbert&publishedAfter=1960
 - Les paramètres inconnus sont ignorés.
 - La valeur par défaut, `= new BookFilter()`, fournit un filtre au controller même lorsque la query string est vide.
 
-Les paramètres de pagination et de tri sont réservés : un filtre ne peut pas avoir de propriété `page`, `itemsPerPage`, `cursor` ou `sort`, ni porter les noms que vous avez configurés. C'est vérifié à la compilation du conteneur, pour les controllers enregistrés comme services et pour les handlers.
+Les paramètres de pagination et de tri sont réservés : un filtre ne peut pas avoir de propriété `page`, `itemsPerPage` ou `sort`, ni `cursor` sur une route par curseur, ni porter les noms que vous avez configurés. C'est vérifié à la compilation du conteneur, pour les controllers enregistrés comme services et pour les handlers.
 
 ## Sur un DTO
 

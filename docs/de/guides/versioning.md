@@ -1,7 +1,7 @@
 ---
 title: API-Versionen
 description: Mehrere Versionen einer API bereitstellen, jede mit ihrem OpenAPI-Dokument, und die alten als veraltet markieren.
-source_blob: 92a5eb726727
+source_blob: 7349aac737d8
 ---
 
 Eine inkompatible Änderung erfordert eine neue Version der API, die neben der vorherigen bereitgestellt wird, bis deren Clients umgestiegen sind. `#[ApiVersion]` ordnet Routen einer Version zu: Ihr Pfad erhält das Präfix der Version, und jede Version erhält ihr eigenes OpenAPI-Dokument.
@@ -57,7 +57,9 @@ Eine Route, die sich zwischen den Versionen nicht ändert, deklariert alle:
 public function authors(): array
 ```
 
-Sie wird dann einmal pro Version registriert, als `/v1/authors` und `/v2/authors`. Ihr Name erhält das Suffix der Version, `authors_v1` und `authors_v2`, damit jeder Name eindeutig bleibt. Eine Route in einer einzigen Version behält ihren Namen.
+Sie wird dann einmal pro Version registriert, als `/v1/authors` und `/v2/authors`.
+
+Der Name einer versionierten Route erhält das Suffix ihrer Version: `authors_v1` und `authors_v2`, `books_show_v2` oder `genres_v2.fr` für eine lokalisierte Route. Zwei Controller zweier Versionen können eine Route dann gleich benennen, ohne sich gegenseitig zu ersetzen. Erzeuge ihre URLs mit dem Namen samt Suffix; auch Aliase erhalten das Suffix.
 
 Das Präfix wird mit `ostrel.versioning.prefix` festgelegt. Es muss mit `/` beginnen und `{version}` enthalten:
 

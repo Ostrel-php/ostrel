@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: El documento OpenAPI 3.1 de tu API, generado a partir del código.
-source_blob: 16b8929f6975
+source_blob: bc47df971a62
 ---
 
 Ostrel genera el documento [OpenAPI 3.1][openapi] de tu API a partir de lo que el código ya declara: rutas, payloads, DTO de salida, restricciones de validación, colecciones y problemas. No hace falta ningún atributo de OpenAPI.
@@ -125,7 +125,7 @@ public function show(int $id): BookView
 | `deprecated` | Si la operación está obsoleta | La etiqueta `@deprecated` del PHPDoc |
 | `problems` | Excepciones con las que puede responder la operación | Ninguna |
 
-El estado de una excepción declarada viene de `framework.exceptions`, después de su `#[Problem]`, y después de la propia excepción cuando es una excepción HTTP construida sin argumentos, como `NotFoundHttpException`; `500` cuando no es una excepción HTTP. Una excepción HTTP que recibe su estado en su constructor, como `UnauthorizedHttpException`, detiene la construcción del documento: declara su estado con `#[Problem(status: 401)]`.
+El estado de una excepción declarada viene de `framework.exceptions`, después de su `#[Problem]`, y después de la propia excepción cuando es una excepción HTTP construida sin argumentos, como `NotFoundHttpException`; `500` cuando no es una excepción HTTP. Las excepciones de Symfony construidas con argumentos, `UnauthorizedHttpException` y `MethodNotAllowedHttpException`, también se conocen. Otra excepción HTTP que recibe su estado en su constructor detiene la construcción del documento: declara su estado con `#[Problem(status: ...)]`.
 
 ## Procesadores
 

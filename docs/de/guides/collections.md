@@ -1,7 +1,7 @@
 ---
 title: Collections
 description: "Listen mit #[GetList] paginieren, sortieren und filtern."
-source_blob: 0b3aa4869786
+source_blob: b80b4cccefa0
 ---
 
 Eine Route, die eine Liste zurückgibt, wird mit `#[GetList]` deklariert. Sie ist standardmäßig paginiert und kann vom Client sortiert und gefiltert werden.
@@ -223,7 +223,7 @@ GET /books?author=Frank%20Herbert&publishedAfter=1960
 - Unbekannte Parameter werden ignoriert.
 - Der Standardwert `= new BookFilter()` gibt dem Controller auch dann einen Filter, wenn der Query-String leer ist.
 
-Die Parameter für Paginierung und Sortierung sind reserviert: Ein Filter darf keine Eigenschaft `page`, `itemsPerPage`, `cursor` oder `sort` haben und auch keine mit den von dir konfigurierten Namen. Das wird beim Kompilieren des Containers geprüft, für die als Services registrierten Controller und für die Handler.
+Die Parameter für Paginierung und Sortierung sind reserviert: Ein Filter darf keine Eigenschaft `page`, `itemsPerPage` oder `sort` haben, auf einer Cursor-Route auch kein `cursor` und auch keine mit den von dir konfigurierten Namen. Das wird beim Kompilieren des Containers geprüft, für die als Services registrierten Controller und für die Handler.
 
 ## Auf einem DTO
 

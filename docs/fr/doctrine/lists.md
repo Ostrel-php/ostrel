@@ -1,7 +1,7 @@
 ---
 title: Listes avec le bridge
 description: Filtrer, trier et paginer une requête Doctrine en quelques lignes.
-source_blob: 5ffbd665f489
+source_blob: 0b93e1a7511d
 ---
 
 Une [route de collection](../guides/collections.md) reçoit une `Pagination`, un `Sort` et un DTO de filtre. Le bridge Doctrine les applique à un `QueryBuilder` avec deux services, `QueryFilter` et `QueryPaginator`, que le controller appelle lui-même :
@@ -195,6 +195,6 @@ Ne rendez triables que des champs non nullables sur une route par curseur, y com
 ## Limites
 
 - Les requêtes avec plusieurs entités racines, ou dont l'entité racine a un identifiant composite, sont refusées.
-- La requête doit sélectionner son entité racine, comme le fait `createQueryBuilder('b')` : une requête qui ne sélectionne que des champs est refusée.
+- Pour être comptée ou paginée par curseur, la requête doit sélectionner son entité racine, comme le fait `createQueryBuilder('b')`. Avec `count: false`, une requête qui sélectionne des champs ou des objets `NEW` est aussi paginée, à partir de Doctrine ORM 3.8.
 
 La conception est décrite dans l'[ADR 0019](../../adr/0019-doctrine-bridge.md) et l'[ADR 0022](../../adr/0022-cursor-pagination.md).

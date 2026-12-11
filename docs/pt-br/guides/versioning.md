@@ -1,7 +1,7 @@
 ---
 title: Versões da API
 description: Sirva várias versões de uma API, cada uma com o seu documento OpenAPI, e torne as antigas obsoletas.
-source_blob: 92a5eb726727
+source_blob: 7349aac737d8
 ---
 
 Uma mudança que quebra a compatibilidade precisa de uma nova versão da API, servida ao lado da anterior até que os seus clientes migrem. `#[ApiVersion]` coloca rotas em uma versão: o caminho delas recebe o prefixo da versão, e cada versão recebe o seu próprio documento OpenAPI.
@@ -57,7 +57,9 @@ Uma rota que não muda entre as versões declara todas elas:
 public function authors(): array
 ```
 
-Ela é então registrada uma vez por versão, como `/v1/authors` e `/v2/authors`. O seu nome recebe o sufixo da versão, `authors_v1` e `authors_v2`, para que cada nome continue único. Uma rota em uma única versão mantém o seu nome.
+Ela é então registrada uma vez por versão, como `/v1/authors` e `/v2/authors`.
+
+O nome de uma rota versionada recebe o sufixo da sua versão: `authors_v1` e `authors_v2`, `books_show_v2`, ou `genres_v2.fr` para uma rota localizada. Dois controllers de duas versões podem então dar o mesmo nome a uma rota sem que um substitua o outro. Gere as suas URLs com o nome com sufixo; os aliases também recebem o sufixo.
 
 O prefixo é definido com `ostrel.versioning.prefix`. Ele deve começar com `/` e conter `{version}`:
 

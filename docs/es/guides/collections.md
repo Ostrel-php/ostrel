@@ -1,7 +1,7 @@
 ---
 title: Colecciones
 description: "Pagina, ordena y filtra listas con #[GetList]."
-source_blob: 0b3aa4869786
+source_blob: b80b4cccefa0
 ---
 
 Una ruta que devuelve una lista se declara con `#[GetList]`. Está paginada por defecto, y el cliente puede ordenarla y filtrarla.
@@ -223,7 +223,7 @@ GET /books?author=Frank%20Herbert&publishedAfter=1960
 - Los parámetros desconocidos se ignoran.
 - El valor por defecto, `= new BookFilter()`, proporciona un filtro al controlador incluso cuando la query string está vacía.
 
-Los parámetros de paginación y de ordenación están reservados: un filtro no puede tener una propiedad `page`, `itemsPerPage`, `cursor` o `sort`, ni los nombres que hayas configurado. Esto se comprueba al compilar el contenedor, para los controladores registrados como servicios y para los handlers.
+Los parámetros de paginación y de ordenación están reservados: un filtro no puede tener una propiedad `page`, `itemsPerPage` o `sort`, ni `cursor` en una ruta por cursor, ni los nombres que hayas configurado. Esto se comprueba al compilar el contenedor, para los controladores registrados como servicios y para los handlers.
 
 ## En un DTO
 
