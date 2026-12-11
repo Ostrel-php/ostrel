@@ -27,10 +27,10 @@ Open it, then select the **Ostrel** panel. The last requests are also listed at 
 
 | Section | Content |
 |---|---|
-| Route | The name, the attribute and the controller, or the DTO and its handler. For `#[GetList]`: pagination, page size, sortable fields and default sort |
+| Route | The name, the attribute and the controller, or the DTO and its handler. For `#[GetList]`: pagination (by page number or by cursor), page size, sortable fields and default sort |
 | Content negotiation | The `Accept` header received, the enabled media types, the selected format, and whether the route fixed it |
 | Status | The status code and its source: the `status` of the route, an explicit `#[Serialize]`, the `204` of a `null` result, the default `200`, a `Response` returned by the controller, or an error |
-| Collection | The page, the page size and the total, the sort order applied, and the filter DTO with its values |
+| Collection | The page, the page size and the total, or the cursor received and whether a next or previous page exists; the sort order applied, and the filter DTO with its values |
 | Controller result | The value returned by the controller, before mapping, envelope and serialization, with the target class of `map` |
 | Problem | The type, title, status and `instance` of the problem, the class of the exception, and where its status comes from: `framework.exceptions`, `#[Problem]`, the exception itself or the default `500` |
 

@@ -43,7 +43,7 @@ Only the routes declared with an Ostrel attribute are described: a Symfony `#[Ro
 | Route | Path, method and path parameters; the `requirements` of string parameters become a `pattern` |
 | `#[MapRequestPayload]`, or the DTO declaring the route | Request body |
 | Return type, or the target of `#[Serialize(map: ...)]` | Response body, with the status of the route |
-| `#[GetList]` | The collection envelope, the pagination parameters with their limits, the `sort` parameter with the accepted values |
+| `#[GetList]` | The collection envelope, the pagination parameters (page number or cursor) with their limits, the `sort` parameter with the accepted values |
 | `#[MapFilter]`, `#[MapQueryString]` | One query parameter per property, `price[gte]` for nested properties |
 | Validation constraints | JSON Schema keywords: `minLength`, `maximum`, `enum`, `format`... |
 | Problems | The errors each operation can answer with, see below |

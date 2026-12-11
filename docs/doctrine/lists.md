@@ -163,10 +163,37 @@ public function paginate(
 
 Queries with a join are paginated on the entities, not on the rows: a page of 30 holds 30 entities even when the join repeats them. Doctrine then needs one more query, so it is only used when the query has a join.
 
+## Cursor pagination
+
+On a route with `pagination: 'cursor'` (see [Collections](../guides/collections.md#cursor-pagination)), `QueryPaginator::paginateByCursor()` returns a `CursorPage`:
+
+```php
+/**
+ * @return CursorPage<BookView>
+ */
+#[GetList('', pagination: 'cursor', sortable: ['title', 'publishedAt'], defaultSort: '-publishedAt')]
+public function list(CursorPagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): CursorPage
+{
+    $query = $this->entityManager->createQueryBuilder()->select('b')->from(Book::class, 'b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginateByCursor($query, $pagination, $sort, BookView::class);
+}
+```
+
+- It sorts the query like `paginate()`, ending with the identifier, and takes the same `map` and `sortFields`. There is no count.
+- The cursor holds the values of the sorted fields of the last item, and the order it was built for. A cursor that cannot be read, or that was built for another sort, gives a `400` problem.
+- The cursor is not signed. A client who changes it only moves inside the results allowed by the query.
+
+:::danger[Rows with NULL in a sorted field are skipped]
+A cursor page starts after the values of the last item: `WHERE title > :last`. In SQL, a comparison with `NULL` is never true, so the rows where a sorted field is `NULL` never appear in any page, without error.
+
+Only make non-nullable fields sortable on a cursor route, including the default sort and the fields of `sortFields`. `ostrel:make:crud --pagination=cursor` leaves nullable fields out for this reason.
+:::
+
 ## Limits
 
-- Pagination is by page number. Cursor pagination is not supported.
 - Queries with several root entities, or whose root entity has a composite identifier, are refused.
 - The query must select its root entity, as `createQueryBuilder('b')` does: a query that only selects fields is refused.
 
-The design is described in [ADR 0019](../adr/0019-doctrine-bridge.md).
+The design is described in [ADR 0019](../adr/0019-doctrine-bridge.md) and [ADR 0022](../adr/0022-cursor-pagination.md).

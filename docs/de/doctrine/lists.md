@@ -1,7 +1,7 @@
 ---
 title: Listen mit der Bridge
 description: Eine Doctrine-Abfrage in wenigen Zeilen filtern, sortieren und paginieren.
-source_blob: bdc11c859fb5
+source_blob: 5ffbd665f489
 ---
 
 Eine [Collection-Route](../guides/collections.md) erhält eine `Pagination`, ein `Sort` und ein Filter-DTO. Die Doctrine-Bridge wendet sie mit zwei Services, `QueryFilter` und `QueryPaginator`, die der Controller selbst aufruft, auf einen `QueryBuilder` an:
@@ -164,10 +164,37 @@ public function paginate(
 
 Abfragen mit einem Join werden nach Entitäten paginiert, nicht nach Zeilen: Eine Seite mit 30 Einträgen enthält 30 Entitäten, auch wenn der Join sie wiederholt. Doctrine braucht dafür eine zusätzliche Abfrage, daher wird dies nur verwendet, wenn die Abfrage einen Join enthält.
 
+## Cursor-Paginierung
+
+Auf einer Route mit `pagination: 'cursor'` (siehe [Collections](../guides/collections.md#cursor-paginierung)) gibt `QueryPaginator::paginateByCursor()` eine `CursorPage` zurück:
+
+```php
+/**
+ * @return CursorPage<BookView>
+ */
+#[GetList('', pagination: 'cursor', sortable: ['title', 'publishedAt'], defaultSort: '-publishedAt')]
+public function list(CursorPagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): CursorPage
+{
+    $query = $this->entityManager->createQueryBuilder()->select('b')->from(Book::class, 'b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginateByCursor($query, $pagination, $sort, BookView::class);
+}
+```
+
+- Sie sortiert die Abfrage wie `paginate()`, zuletzt nach dem Bezeichner, und akzeptiert dieselben Optionen `map` und `sortFields`. Es gibt keine Zählabfrage.
+- Der Cursor enthält die Werte der sortierten Felder des letzten Eintrags sowie die Reihenfolge, für die er gebildet wurde. Ein Cursor, der sich nicht lesen lässt oder für eine andere Sortierung gebildet wurde, ergibt ein `400`-Problem.
+- Der Cursor ist nicht signiert. Ein Client, der ihn ändert, bewegt sich nur innerhalb der Ergebnisse, die die Abfrage zulässt.
+
+:::danger[Zeilen mit NULL in einem sortierten Feld werden übersprungen]
+Eine Cursor-Seite beginnt nach den Werten des letzten Eintrags: `WHERE title > :last`. In SQL ist ein Vergleich mit `NULL` nie wahr, daher erscheinen die Zeilen, in denen ein sortiertes Feld `NULL` ist, auf keiner Seite, und zwar ohne Fehler.
+
+Mache auf einer Cursor-Route nur nicht nullbare Felder sortierbar, auch in der Standardsortierung und in den Feldern von `sortFields`. `ostrel:make:crud --pagination=cursor` lässt nullbare Felder aus diesem Grund weg.
+:::
+
 ## Grenzen
 
-- Paginiert wird nach Seitennummer. Cursor-Paginierung wird nicht unterstützt.
 - Abfragen mit mehreren Wurzelentitäten oder deren Wurzelentität einen zusammengesetzten Bezeichner hat, werden abgelehnt.
 - Die Abfrage muss ihre Wurzelentität auswählen, wie es `createQueryBuilder('b')` tut: Eine Abfrage, die nur Felder auswählt, wird abgelehnt.
 
-Das Design ist in [ADR 0019](../../adr/0019-doctrine-bridge.md) beschrieben.
+Das Design ist in [ADR 0019](../../adr/0019-doctrine-bridge.md) und [ADR 0022](../../adr/0022-cursor-pagination.md) beschrieben.

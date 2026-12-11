@@ -1,7 +1,7 @@
 ---
 title: Web Profiler
 description: Vedere quale regola ha prodotto il formato, lo stato e il problema di una risposta.
-source_blob: 19345ce77ff8
+source_blob: e8f623182703
 ---
 
 Ostrel prende diverse decisioni tra la rotta e la risposta: il formato, il codice di stato, la pagina, l'ordinamento, il problema. Quando una risposta non è quella attesa, il pannello Ostrel del [profiler di Symfony][profiler] mostra quale regola l'ha prodotta, e cosa ha restituito il controller.
@@ -28,10 +28,10 @@ Aprilo, poi seleziona il pannello **Ostrel**. Le ultime richieste sono elencate 
 
 | Sezione | Contenuto |
 |---|---|
-| Rotta | Il nome, l'attributo e il controller, oppure il DTO e il suo handler. Per `#[GetList]`: paginazione, dimensione della pagina, campi ordinabili e ordinamento predefinito |
+| Rotta | Il nome, l'attributo e il controller, oppure il DTO e il suo handler. Per `#[GetList]`: paginazione (per numero di pagina o per cursore), dimensione della pagina, campi ordinabili e ordinamento predefinito |
 | Negoziazione del contenuto | L'header `Accept` ricevuto, i media type attivi, il formato selezionato, e se la rotta lo ha fissato |
 | Stato | Il codice di stato e la sua origine: lo `status` della rotta, un `#[Serialize]` esplicito, il `204` di un risultato `null`, il `200` predefinito, una `Response` restituita dal controller, oppure un errore |
-| Collezione | La pagina, la dimensione della pagina e il totale, l'ordinamento applicato, e il DTO di filtro con i suoi valori |
+| Collezione | La pagina, la dimensione della pagina e il totale, oppure il cursore ricevuto e se esiste una pagina successiva o precedente; l'ordinamento applicato, e il DTO di filtro con i suoi valori |
 | Risultato del controller | Il valore restituito dal controller, prima della mappatura, dell'involucro e della serializzazione, con la classe di destinazione di `map` |
 | Problema | Il tipo, il titolo, lo stato e l'`instance` del problema, la classe dell'eccezione, e da dove proviene il suo stato: `framework.exceptions`, `#[Problem]`, l'eccezione stessa o il `500` predefinito |
 

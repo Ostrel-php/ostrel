@@ -22,7 +22,7 @@ A `GET` route returning a collection. It takes the arguments of the route attrib
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
-| `pagination` | `bool` | `true` | Whether the collection is paginated |
+| `pagination` | `bool\|'cursor'` | `true` | `true` for page numbers, `'cursor'` for cursors, `false` for none |
 | `itemsPerPage` | `?int` | `ostrel.pagination.items_per_page` | Page size when the client gives none |
 | `sortable` | `list<string>` | `[]` | Fields the client may sort on |
 | `defaultSort` | `?string` | `null` | Sort order when the client gives none, such as `-year,title`. Only sortable fields |
@@ -84,7 +84,8 @@ See [Lists with the bridge](../doctrine/lists.md).
 
 | Class | Available on | Content |
 |---|---|---|
-| `Ostrel\Pagination\Pagination` | Paginated `#[GetList]` routes | `page`, `itemsPerPage`, `offset()`, `limit()` |
+| `Ostrel\Pagination\Pagination` | `#[GetList]` routes paginated by page number | `page`, `itemsPerPage`, `offset()`, `limit()` |
+| `Ostrel\Pagination\CursorPagination` | `#[GetList]` routes with `pagination: 'cursor'` | `cursor`, `null` for the first page, and `itemsPerPage` |
 | `Ostrel\Sorting\Sort` | `#[GetList]` routes with `sortable` fields | A list of `SortField`, each with a `field` and a `\SortDirection`; `direction($field)`, `isEmpty()` |
 
 Asking for one of them on another route is an error.
@@ -103,12 +104,20 @@ Asking for one of them on another route is an error.
 
 `Page` is generic: `@return Page<BookView>` gives the type of the items to OpenAPI.
 
+`Ostrel\Pagination\CursorPage`, returned by routes with `pagination: 'cursor'`, is generic too:
+
+| Member | Meaning |
+|---|---|
+| `new CursorPage($items, $pagination, $next = null, $previous = null)` | A page, with the cursors of the next and previous pages |
+| `withItems($items)` | The same page with other items, such as output DTOs |
+| `items`, `pagination`, `next`, `previous` | The items, the pagination and the cursors, `null` when there is no such page |
+
 ## Services
 
 | Service | Use |
 |---|---|
 | `Ostrel\Bridge\Doctrine\QueryFilter` | `apply(QueryBuilder $query, object $filter)`: adds the conditions of a filter DTO |
-| `Ostrel\Bridge\Doctrine\QueryPaginator` | `paginate(QueryBuilder $query, Pagination $pagination, ...)`: sorts, paginates and maps a query |
+| `Ostrel\Bridge\Doctrine\QueryPaginator` | `paginate(QueryBuilder $query, Pagination $pagination, ...)`: sorts, paginates and maps a query. `paginateByCursor(QueryBuilder $query, CursorPagination $pagination, ...)` does the same with a cursor |
 | `Ostrel\OpenApi\OpenApiProcessorInterface` | Implemented by your services to change the OpenAPI document |
 
 ## Commands

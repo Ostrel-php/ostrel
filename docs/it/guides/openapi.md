@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: Il documento OpenAPI 3.1 della tua API, generato dal codice.
-source_blob: c12fdf478a84
+source_blob: bbaa3e7ed01d
 ---
 
 Ostrel genera il documento [OpenAPI 3.1][openapi] della tua API a partire da ciò che il codice dichiara già: rotte, payload, DTO di output, vincoli di validazione, collezioni e problemi. Non serve alcun attributo OpenAPI.
@@ -44,7 +44,7 @@ Vengono descritte solo le rotte dichiarate con un attributo Ostrel: un `#[Route]
 | Rotta | Percorso, metodo e parametri del percorso; i `requirements` dei parametri stringa diventano un `pattern` |
 | `#[MapRequestPayload]`, o il DTO che dichiara la rotta | Corpo della richiesta |
 | Tipo di ritorno, o la destinazione di `#[Serialize(map: ...)]` | Corpo della risposta, con lo stato della rotta |
-| `#[GetList]` | L'involucro della collezione, i parametri di paginazione con i loro limiti, il parametro `sort` con i valori accettati |
+| `#[GetList]` | L'involucro della collezione, i parametri di paginazione (numero di pagina o cursore) con i loro limiti, il parametro `sort` con i valori accettati |
 | `#[MapFilter]`, `#[MapQueryString]` | Un parametro della query string per proprietà, `price[gte]` per le proprietà annidate |
 | Vincoli di validazione | Parole chiave JSON Schema: `minLength`, `maximum`, `enum`, `format`... |
 | Problemi | Gli errori con cui ogni operazione può rispondere, vedi sotto |

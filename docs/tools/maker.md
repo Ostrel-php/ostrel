@@ -73,6 +73,16 @@ public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter
 The DTOs hold every property of the entity. Remove those that clients must not read or write, and protect the routes: no access control is generated.
 :::
 
+### `--pagination=cursor`
+
+Paginates the list by cursor instead of page number (see [Cursor pagination](../guides/collections.md#cursor-pagination)):
+
+```bash
+php bin/console ostrel:make:crud Book --pagination=cursor
+```
+
+The list then receives a `CursorPagination`, returns a `CursorPage` and calls `paginateByCursor()`. Nullable fields are not sortable: rows where a sorted field is `NULL` would be skipped.
+
 ### `--style=dto`
 
 Declares the routes on the input DTOs, with a handler per route (see [Routes on DTOs](../guides/dto-routes.md)):

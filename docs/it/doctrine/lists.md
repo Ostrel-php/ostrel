@@ -1,7 +1,7 @@
 ---
 title: Liste con il bridge
 description: Filtrare, ordinare e paginare una query Doctrine in poche righe.
-source_blob: bdc11c859fb5
+source_blob: 5ffbd665f489
 ---
 
 Una [rotta di collezione](../guides/collections.md) riceve una `Pagination`, un `Sort` e un DTO di filtro. Il bridge Doctrine li applica a un `QueryBuilder` con due servizi, `QueryFilter` e `QueryPaginator`, che il controller chiama da sé:
@@ -164,10 +164,37 @@ public function paginate(
 
 Le query con una join vengono paginate sulle entità, non sulle righe: una pagina di 30 contiene 30 entità anche quando la join le ripete. Doctrine richiede allora una query in più, quindi questo meccanismo viene usato solo quando la query ha una join.
 
+## Paginazione per cursore
+
+Su una rotta con `pagination: 'cursor'` (vedi [Collezioni](../guides/collections.md#paginazione-per-cursore)), `QueryPaginator::paginateByCursor()` restituisce una `CursorPage`:
+
+```php
+/**
+ * @return CursorPage<BookView>
+ */
+#[GetList('', pagination: 'cursor', sortable: ['title', 'publishedAt'], defaultSort: '-publishedAt')]
+public function list(CursorPagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): CursorPage
+{
+    $query = $this->entityManager->createQueryBuilder()->select('b')->from(Book::class, 'b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginateByCursor($query, $pagination, $sort, BookView::class);
+}
+```
+
+- Ordina la query come `paginate()`, terminando con l'identificativo, e accetta gli stessi `map` e `sortFields`. Non c'è alcun conteggio.
+- Il cursore contiene i valori dei campi ordinati dell'ultimo elemento, e l'ordinamento per cui è stato costruito. Un cursore che non può essere letto, o che è stato costruito per un altro ordinamento, produce un problema `400`.
+- Il cursore non è firmato. Un client che lo modifica si sposta soltanto all'interno dei risultati consentiti dalla query.
+
+:::danger[Le righe con NULL in un campo ordinato vengono saltate]
+Una pagina a cursore inizia dopo i valori dell'ultimo elemento: `WHERE title > :last`. In SQL, un confronto con `NULL` non è mai vero, quindi le righe in cui un campo ordinato è `NULL` non compaiono in nessuna pagina, senza alcun errore.
+
+Rendi ordinabili su una rotta a cursore solo i campi non nullable, compresi l'ordinamento predefinito e i campi di `sortFields`. `ostrel:make:crud --pagination=cursor` esclude i campi nullable per questo motivo.
+:::
+
 ## Limiti
 
-- La paginazione è per numero di pagina. La paginazione a cursore non è supportata.
 - Le query con più entità radice, o la cui entità radice ha un identificativo composito, vengono rifiutate.
 - La query deve selezionare la sua entità radice, come fa `createQueryBuilder('b')`: una query che seleziona solo dei campi viene rifiutata.
 
-La progettazione è descritta nell'[ADR 0019](../../adr/0019-doctrine-bridge.md).
+La progettazione è descritta nell'[ADR 0019](../../adr/0019-doctrine-bridge.md) e nell'[ADR 0022](../../adr/0022-cursor-pagination.md).

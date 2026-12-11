@@ -1,7 +1,7 @@
 ---
 title: Configuración
 description: Todas las opciones del bundle de Ostrel, con su valor por defecto.
-source_blob: 2c4153f7c1d2
+source_blob: 7a3aba17624a
 ---
 
 Ostrel se configura bajo la clave `ostrel`, normalmente en `config/packages/ostrel.yaml`. La recipe de Flex crea este archivo con todas las opciones y su valor por defecto. Cada opción es opcional: una configuración vacía funciona.
@@ -46,9 +46,10 @@ ostrel:
         items_per_page: 30
         # Largest page size a client may ask for; false removes the limit
         max_items_per_page: 500
-        # Query parameters of the page number and the page size
+        # Query parameters of the page number, the page size and the cursor
         page_parameter: page
         items_per_page_parameter: itemsPerPage
+        cursor_parameter: cursor
 
     sorting:
         # Query parameter of the sort order, such as "-publishedAt,title"

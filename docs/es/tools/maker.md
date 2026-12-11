@@ -1,7 +1,7 @@
 ---
 title: Comandos maker
 description: Genera controladores, DTO, filtros, handlers y API CRUD completas.
-source_blob: 2fe5a97f9e12
+source_blob: e11aa2039788
 ---
 
 Ostrel genera PHP simple que pertenece a tu aplicación: sin clase base y sin nada generado en tiempo de ejecución. Los comandos se basan en [MakerBundle][maker-bundle] y solo existen cuando está instalado:
@@ -73,6 +73,16 @@ public function list(Pagination $pagination, Sort $sort, #[MapFilter] BookFilter
 :::caution
 Los DTO contienen todas las propiedades de la entidad. Quita las que los clientes no deben leer ni escribir, y protege las rutas: no se genera ningún control de acceso.
 :::
+
+### `--pagination=cursor`
+
+Pagina la lista por cursor en lugar de por número de página (consulta [Paginación por cursor](../guides/collections.md#paginación-por-cursor)):
+
+```bash
+php bin/console ostrel:make:crud Book --pagination=cursor
+```
+
+La lista recibe entonces una `CursorPagination`, devuelve una `CursorPage` y llama a `paginateByCursor()`. Los campos nullable no son ordenables: las filas en las que un campo ordenado es `NULL` se omitirían.
 
 ### `--style=dto`
 

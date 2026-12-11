@@ -1,7 +1,7 @@
 ---
 title: Atributos e classes
 description: Todos os atributos do Ostrel, com os seus argumentos, e as classes que um controller recebe ou retorna.
-source_blob: 90bd927fa1bb
+source_blob: 37298ea24827
 ---
 
 ## Atributos de rota
@@ -23,7 +23,7 @@ Uma rota `GET` que retorna uma coleção. Aceita os argumentos dos atributos de 
 
 | Argumento | Tipo | Padrão | Significado |
 |---|---|---|---|
-| `pagination` | `bool` | `true` | Se a coleção é paginada |
+| `pagination` | `bool\|'cursor'` | `true` | `true` para números de página, `'cursor'` para cursores, `false` para nenhuma |
 | `itemsPerPage` | `?int` | `ostrel.pagination.items_per_page` | Tamanho de página quando o cliente não informa nenhum |
 | `sortable` | `list<string>` | `[]` | Campos pelos quais o cliente pode ordenar |
 | `defaultSort` | `?string` | `null` | Ordenação quando o cliente não informa nenhuma, como `-year,title`. Apenas campos ordenáveis |
@@ -85,7 +85,8 @@ Veja [Listas com o bridge](../doctrine/lists.md).
 
 | Classe | Disponível em | Conteúdo |
 |---|---|---|
-| `Ostrel\Pagination\Pagination` | Rotas `#[GetList]` paginadas | `page`, `itemsPerPage`, `offset()`, `limit()` |
+| `Ostrel\Pagination\Pagination` | Rotas `#[GetList]` paginadas por número de página | `page`, `itemsPerPage`, `offset()`, `limit()` |
+| `Ostrel\Pagination\CursorPagination` | Rotas `#[GetList]` com `pagination: 'cursor'` | `cursor`, `null` para a primeira página, e `itemsPerPage` |
 | `Ostrel\Sorting\Sort` | Rotas `#[GetList]` com campos `sortable` | Uma lista de `SortField`, cada um com um `field` e uma `\SortDirection`; `direction($field)`, `isEmpty()` |
 
 Pedir um deles em outra rota é um erro.
@@ -104,12 +105,20 @@ Pedir um deles em outra rota é um erro.
 
 `Page` é genérica: `@return Page<BookView>` informa o tipo dos itens ao OpenAPI.
 
+`Ostrel\Pagination\CursorPage`, retornada pelas rotas com `pagination: 'cursor'`, também é genérica:
+
+| Membro | Significado |
+|---|---|
+| `new CursorPage($items, $pagination, $next = null, $previous = null)` | Uma página, com os cursores das páginas seguinte e anterior |
+| `withItems($items)` | A mesma página com outros itens, como DTOs de saída |
+| `items`, `pagination`, `next`, `previous` | Os itens, a paginação e os cursores, `null` quando essa página não existe |
+
 ## Serviços
 
 | Serviço | Uso |
 |---|---|
 | `Ostrel\Bridge\Doctrine\QueryFilter` | `apply(QueryBuilder $query, object $filter)`: adiciona as condições de um DTO de filtro |
-| `Ostrel\Bridge\Doctrine\QueryPaginator` | `paginate(QueryBuilder $query, Pagination $pagination, ...)`: ordena, pagina e mapeia uma consulta |
+| `Ostrel\Bridge\Doctrine\QueryPaginator` | `paginate(QueryBuilder $query, Pagination $pagination, ...)`: ordena, pagina e mapeia uma consulta. `paginateByCursor(QueryBuilder $query, CursorPagination $pagination, ...)` faz o mesmo com um cursor |
 | `Ostrel\OpenApi\OpenApiProcessorInterface` | Implementada pelos seus serviços para alterar o documento OpenAPI |
 
 ## Comandos

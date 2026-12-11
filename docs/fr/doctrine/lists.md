@@ -1,7 +1,7 @@
 ---
 title: Listes avec le bridge
 description: Filtrer, trier et paginer une requête Doctrine en quelques lignes.
-source_blob: bdc11c859fb5
+source_blob: 5ffbd665f489
 ---
 
 Une [route de collection](../guides/collections.md) reçoit une `Pagination`, un `Sort` et un DTO de filtre. Le bridge Doctrine les applique à un `QueryBuilder` avec deux services, `QueryFilter` et `QueryPaginator`, que le controller appelle lui-même :
@@ -164,10 +164,37 @@ public function paginate(
 
 Les requêtes avec une jointure sont paginées sur les entités, pas sur les lignes : une page de 30 contient 30 entités même lorsque la jointure les répète. Doctrine a alors besoin d'une requête supplémentaire, elle n'est donc utilisée que lorsque la requête a une jointure.
 
+## Pagination par curseur
+
+Sur une route avec `pagination: 'cursor'` (voir [Collections](../guides/collections.md#pagination-par-curseur)), `QueryPaginator::paginateByCursor()` retourne une `CursorPage` :
+
+```php
+/**
+ * @return CursorPage<BookView>
+ */
+#[GetList('', pagination: 'cursor', sortable: ['title', 'publishedAt'], defaultSort: '-publishedAt')]
+public function list(CursorPagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): CursorPage
+{
+    $query = $this->entityManager->createQueryBuilder()->select('b')->from(Book::class, 'b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginateByCursor($query, $pagination, $sort, BookView::class);
+}
+```
+
+- Elle ordonne la requête comme `paginate()`, en terminant par l'identifiant, et accepte les mêmes `map` et `sortFields`. Il n'y a pas de comptage.
+- Le curseur contient les valeurs des champs triés du dernier élément, et l'ordre pour lequel il a été construit. Un curseur illisible, ou construit pour un autre tri, donne un problème `400`.
+- Le curseur n'est pas signé. Un client qui le modifie ne se déplace que dans les résultats autorisés par la requête.
+
+:::danger[Les lignes avec NULL dans un champ trié sont ignorées]
+Une page par curseur commence après les valeurs du dernier élément : `WHERE title > :last`. En SQL, une comparaison avec `NULL` n'est jamais vraie, donc les lignes où un champ trié vaut `NULL` n'apparaissent dans aucune page, sans erreur.
+
+Ne rendez triables que des champs non nullables sur une route par curseur, y compris le tri par défaut et les champs de `sortFields`. `ostrel:make:crud --pagination=cursor` écarte les champs nullables pour cette raison.
+:::
+
 ## Limites
 
-- La pagination se fait par numéro de page. La pagination par curseur n'est pas prise en charge.
 - Les requêtes avec plusieurs entités racines, ou dont l'entité racine a un identifiant composite, sont refusées.
 - La requête doit sélectionner son entité racine, comme le fait `createQueryBuilder('b')` : une requête qui ne sélectionne que des champs est refusée.
 
-La conception est décrite dans l'[ADR 0019](../../adr/0019-doctrine-bridge.md).
+La conception est décrite dans l'[ADR 0019](../../adr/0019-doctrine-bridge.md) et l'[ADR 0022](../../adr/0022-cursor-pagination.md).

@@ -1,7 +1,7 @@
 ---
 title: Web Profiler
 description: Voir quelle règle a produit le format, le statut et le problème d'une réponse.
-source_blob: 19345ce77ff8
+source_blob: e8f623182703
 ---
 
 Ostrel prend plusieurs décisions entre la route et la réponse : le format, le code de statut, la page, l'ordre de tri, le problème. Lorsqu'une réponse n'est pas celle attendue, le panneau Ostrel du [profiler Symfony][profiler] montre quelle règle l'a produite, et ce que le controller a retourné.
@@ -28,10 +28,10 @@ Ouvrez-la, puis sélectionnez le panneau **Ostrel**. Les dernières requêtes so
 
 | Section | Contenu |
 |---|---|
-| Route | Le nom, l'attribut et le controller, ou le DTO et son handler. Pour `#[GetList]` : pagination, taille de page, champs triables et tri par défaut |
+| Route | Le nom, l'attribut et le controller, ou le DTO et son handler. Pour `#[GetList]` : pagination (par numéro de page ou par curseur), taille de page, champs triables et tri par défaut |
 | Négociation de contenu | L'en-tête `Accept` reçu, les types de média activés, le format sélectionné, et si la route l'a fixé |
 | Statut | Le code de statut et sa source : le `status` de la route, un `#[Serialize]` explicite, le `204` d'un résultat `null`, le `200` par défaut, une `Response` retournée par le controller, ou une erreur |
-| Collection | La page, la taille de page et le total, l'ordre de tri appliqué, et le DTO de filtre avec ses valeurs |
+| Collection | La page, la taille de page et le total, ou le curseur reçu et l'existence d'une page suivante ou précédente ; l'ordre de tri appliqué, et le DTO de filtre avec ses valeurs |
 | Résultat du controller | La valeur retournée par le controller, avant transformation, enveloppe et sérialisation, avec la classe cible de `map` |
 | Problème | Le type, le titre, le statut et l'`instance` du problème, la classe de l'exception, et l'origine de son statut : `framework.exceptions`, `#[Problem]`, l'exception elle-même ou le `500` par défaut |
 

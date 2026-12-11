@@ -1,7 +1,7 @@
 ---
 title: Colecciones
 description: "Pagina, ordena y filtra listas con #[GetList]."
-source_blob: 920d410df2ee
+source_blob: 0b3aa4869786
 ---
 
 Una ruta que devuelve una lista se declara con `#[GetList]`. Está paginada por defecto, y el cliente puede ordenarla y filtrarla.
@@ -99,12 +99,59 @@ Una ruta paginada que devuelve algo distinto de una `Page` falla, en lugar de en
 
 | Argumento de `#[GetList]` | Significado | Por defecto |
 |---|---|---|
-| `pagination` | Si la ruta está paginada | `true` |
+| `pagination` | `true` para números de página, `'cursor'` para [cursores](#paginación-por-cursor), `false` para ninguna | `true` |
 | `itemsPerPage` | Tamaño de página de la ruta | `ostrel.pagination.items_per_page` |
 
 Con `pagination: false`, el controlador devuelve un array o cualquier iterable.
 
 El tamaño de página por defecto, el máximo y los nombres de los parámetros se definen bajo `ostrel.pagination`. `max_items_per_page: false` elimina el máximo: solo tú puedes eliminarlo, nunca un cliente. Consulta [Configuración](../configuration.md).
+
+## Paginación por cursor
+
+Con números de página, una página lejana cuesta tanto como todas las filas anteriores, y una lista que cambia mientras se lee repite u omite elementos. Un cursor resuelve ambos problemas: la página empieza después del último elemento de la anterior.
+
+```php
+use Ostrel\Pagination\CursorPage;
+use Ostrel\Pagination\CursorPagination;
+
+/**
+ * @return CursorPage<BookView>
+ */
+#[GetList('/books', pagination: 'cursor', sortable: ['title'], defaultSort: 'title')]
+public function list(CursorPagination $pagination, Sort $sort): CursorPage
+{
+    return $this->books->after($pagination->cursor, $pagination->itemsPerPage, $sort);
+}
+```
+
+`GET /books?itemsPerPage=2` responde:
+
+```json
+{
+    "items": [{"title": "Dune"}, {"title": "Dune Messiah"}],
+    "pagination": {"itemsPerPage": 2},
+    "links": {
+        "self": "/books?itemsPerPage=2",
+        "first": "/books?itemsPerPage=2",
+        "next": "/books?itemsPerPage=2&cursor=eyJvcmRlciI6..."
+    }
+}
+```
+
+- El cliente sigue los enlaces: un cursor es una cadena opaca, proporcionada por la respuesta anterior. Sin `cursor`, se devuelve la primera página.
+- `itemsPerPage` funciona igual que con números de página. Un `cursor` vacío o que no sea una cadena produce un problema `400`.
+- No hay total ni enlace `last`: un cliente no puede saltar a una página.
+- `first`, `prev` y `next` también se envían en la cabecera `Link`.
+
+El argumento `CursorPagination` contiene `cursor`, `null` para la primera página, e `itemsPerPage`. La ruta devuelve una `CursorPage`: los elementos, la paginación y los cursores de las páginas siguiente y anterior, `null` cuando no la hay.
+
+```php
+return new CursorPage($items, $pagination, next: $nextCursor, previous: $previousCursor);
+```
+
+Cómo se construye un cursor depende de ti. Con Doctrine, `QueryPaginator::paginateByCursor()` los construye: consulta [Listas con el bridge](../doctrine/lists.md#paginación-por-cursor). `withItems()` y la opción `map` de `#[Serialize]` funcionan igual que con `Page`.
+
+El nombre del parámetro se define con `ostrel.pagination.cursor_parameter`.
 
 ## Ordenación
 
@@ -176,7 +223,7 @@ GET /books?author=Frank%20Herbert&publishedAfter=1960
 - Los parámetros desconocidos se ignoran.
 - El valor por defecto, `= new BookFilter()`, proporciona un filtro al controlador incluso cuando la query string está vacía.
 
-Los parámetros de paginación y de ordenación están reservados: un filtro no puede tener una propiedad `page`, `itemsPerPage` o `sort`, ni los nombres que hayas configurado. Esto se comprueba al compilar el contenedor, para los controladores registrados como servicios y para los handlers.
+Los parámetros de paginación y de ordenación están reservados: un filtro no puede tener una propiedad `page`, `itemsPerPage`, `cursor` o `sort`, ni los nombres que hayas configurado. Esto se comprueba al compilar el contenedor, para los controladores registrados como servicios y para los handlers.
 
 ## En un DTO
 
@@ -204,7 +251,7 @@ final readonly class ListBooksHandler
 }
 ```
 
-El diseño se describe en el [ADR 0011](../../adr/0011-collections-and-pagination.md) y el [ADR 0013](../../adr/0013-filtering-and-sorting.md).
+El diseño se describe en el [ADR 0011](../../adr/0011-collections-and-pagination.md), el [ADR 0013](../../adr/0013-filtering-and-sorting.md) y el [ADR 0022](../../adr/0022-cursor-pagination.md).
 
 [rfc8288]: https://www.rfc-editor.org/rfc/rfc8288
 [sort-direction]: https://www.php.net/releases/8.6/en.php

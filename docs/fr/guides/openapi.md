@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: Le document OpenAPI 3.1 de votre API, généré à partir du code.
-source_blob: c12fdf478a84
+source_blob: bbaa3e7ed01d
 ---
 
 Ostrel génère le document [OpenAPI 3.1][openapi] de votre API à partir de ce que le code déclare déjà : routes, payloads, DTO de sortie, contraintes de validation, collections et problèmes. Aucun attribut OpenAPI n'est nécessaire.
@@ -44,7 +44,7 @@ Seules les routes déclarées avec un attribut Ostrel sont décrites : un `#[Rou
 | Route | Chemin, méthode et paramètres du chemin ; les `requirements` des paramètres de type chaîne deviennent un `pattern` |
 | `#[MapRequestPayload]`, ou le DTO qui déclare la route | Corps de la requête |
 | Type de retour, ou la cible de `#[Serialize(map: ...)]` | Corps de la réponse, avec le statut de la route |
-| `#[GetList]` | L'enveloppe de collection, les paramètres de pagination avec leurs limites, le paramètre `sort` avec les valeurs acceptées |
+| `#[GetList]` | L'enveloppe de collection, les paramètres de pagination (numéro de page ou curseur) avec leurs limites, le paramètre `sort` avec les valeurs acceptées |
 | `#[MapFilter]`, `#[MapQueryString]` | Un paramètre de query string par propriété, `price[gte]` pour les propriétés imbriquées |
 | Contraintes de validation | Mots-clés JSON Schema : `minLength`, `maximum`, `enum`, `format`... |
 | Problèmes | Les erreurs que chaque opération peut renvoyer, voir plus bas |

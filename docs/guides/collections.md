@@ -98,12 +98,59 @@ A paginated route returning anything else than a `Page` fails, rather than sendi
 
 | Argument of `#[GetList]` | Meaning | Default |
 |---|---|---|
-| `pagination` | Whether the route is paginated | `true` |
+| `pagination` | `true` for page numbers, `'cursor'` for [cursors](#cursor-pagination), `false` for none | `true` |
 | `itemsPerPage` | Page size of the route | `ostrel.pagination.items_per_page` |
 
 With `pagination: false`, the controller returns an array or any iterable.
 
 The default page size, the maximum and the names of the parameters are set under `ostrel.pagination`. `max_items_per_page: false` removes the maximum: only you can remove it, a client never can. See [Configuration](../configuration.md).
+
+## Cursor pagination
+
+With page numbers, a deep page costs as much as all the rows before it, and a list that changes while it is read repeats or skips items. A cursor solves both: the page starts after the last item of the previous one.
+
+```php
+use Ostrel\Pagination\CursorPage;
+use Ostrel\Pagination\CursorPagination;
+
+/**
+ * @return CursorPage<BookView>
+ */
+#[GetList('/books', pagination: 'cursor', sortable: ['title'], defaultSort: 'title')]
+public function list(CursorPagination $pagination, Sort $sort): CursorPage
+{
+    return $this->books->after($pagination->cursor, $pagination->itemsPerPage, $sort);
+}
+```
+
+`GET /books?itemsPerPage=2` answers:
+
+```json
+{
+    "items": [{"title": "Dune"}, {"title": "Dune Messiah"}],
+    "pagination": {"itemsPerPage": 2},
+    "links": {
+        "self": "/books?itemsPerPage=2",
+        "first": "/books?itemsPerPage=2",
+        "next": "/books?itemsPerPage=2&cursor=eyJvcmRlciI6..."
+    }
+}
+```
+
+- The client follows the links: a cursor is an opaque string, given by the previous response. Without `cursor`, the first page is returned.
+- `itemsPerPage` works as with page numbers. A `cursor` that is empty or not a string gives a `400` problem.
+- There is no total and no `last` link: a client cannot jump to a page.
+- `first`, `prev` and `next` are also sent in the `Link` header.
+
+The `CursorPagination` argument holds `cursor`, `null` for the first page, and `itemsPerPage`. The route returns a `CursorPage`: the items, the pagination and the cursors of the next and previous pages, `null` when there is none.
+
+```php
+return new CursorPage($items, $pagination, next: $nextCursor, previous: $previousCursor);
+```
+
+How a cursor is built is up to you. With Doctrine, `QueryPaginator::paginateByCursor()` builds them: see [Lists with the bridge](../doctrine/lists.md#cursor-pagination). `withItems()` and the `map` option of `#[Serialize]` work as with `Page`.
+
+The name of the parameter is set with `ostrel.pagination.cursor_parameter`.
 
 ## Sorting
 
@@ -175,7 +222,7 @@ GET /books?author=Frank%20Herbert&publishedAfter=1960
 - Unknown parameters are ignored.
 - The default value, `= new BookFilter()`, gives the controller a filter even when the query string is empty.
 
-The pagination and sort parameters are reserved: a filter cannot have a `page`, `itemsPerPage` or `sort` property, or the names you configured. This is checked when the container is compiled, for the controllers registered as services and for the handlers.
+The pagination and sort parameters are reserved: a filter cannot have a `page`, `itemsPerPage`, `cursor` or `sort` property, or the names you configured. This is checked when the container is compiled, for the controllers registered as services and for the handlers.
 
 ## On a DTO
 
@@ -203,7 +250,7 @@ final readonly class ListBooksHandler
 }
 ```
 
-The design is described in [ADR 0011](../adr/0011-collections-and-pagination.md) and [ADR 0013](../adr/0013-filtering-and-sorting.md).
+The design is described in [ADR 0011](../adr/0011-collections-and-pagination.md), [ADR 0013](../adr/0013-filtering-and-sorting.md) and [ADR 0022](../adr/0022-cursor-pagination.md).
 
 [rfc8288]: https://www.rfc-editor.org/rfc/rfc8288
 [sort-direction]: https://www.php.net/releases/8.6/en.php

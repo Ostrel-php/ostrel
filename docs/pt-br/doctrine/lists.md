@@ -1,7 +1,7 @@
 ---
 title: Listas com o bridge
 description: Filtre, ordene e pagine uma consulta Doctrine em poucas linhas.
-source_blob: bdc11c859fb5
+source_blob: 5ffbd665f489
 ---
 
 Uma [rota de coleção](../guides/collections.md) recebe uma `Pagination`, um `Sort` e um DTO de filtro. O bridge Doctrine os aplica a um `QueryBuilder` com dois serviços, `QueryFilter` e `QueryPaginator`, que o próprio controller chama:
@@ -164,10 +164,37 @@ public function paginate(
 
 As consultas com join são paginadas pelas entidades, não pelas linhas: uma página de 30 contém 30 entidades mesmo quando o join as repete. O Doctrine então precisa de uma consulta a mais, por isso esse modo só é usado quando a consulta tem um join.
 
+## Paginação por cursor
+
+Em uma rota com `pagination: 'cursor'` (veja [Coleções](../guides/collections.md#paginação-por-cursor)), `QueryPaginator::paginateByCursor()` retorna uma `CursorPage`:
+
+```php
+/**
+ * @return CursorPage<BookView>
+ */
+#[GetList('', pagination: 'cursor', sortable: ['title', 'publishedAt'], defaultSort: '-publishedAt')]
+public function list(CursorPagination $pagination, Sort $sort, #[MapFilter] BookFilter $filter = new BookFilter()): CursorPage
+{
+    $query = $this->entityManager->createQueryBuilder()->select('b')->from(Book::class, 'b');
+    $this->queryFilter->apply($query, $filter);
+
+    return $this->queryPaginator->paginateByCursor($query, $pagination, $sort, BookView::class);
+}
+```
+
+- Ele ordena a consulta como `paginate()`, terminando pelo identificador, e aceita os mesmos `map` e `sortFields`. Não há contagem.
+- O cursor contém os valores dos campos ordenados do último item e a ordem para a qual foi construído. Um cursor que não pode ser lido, ou que foi construído para outra ordenação, gera um problema `400`.
+- O cursor não é assinado. Um cliente que o altera só se move dentro dos resultados permitidos pela consulta.
+
+:::danger[As linhas com NULL em um campo ordenado são puladas]
+Uma página por cursor começa depois dos valores do último item: `WHERE title > :last`. Em SQL, uma comparação com `NULL` nunca é verdadeira, então as linhas em que um campo ordenado é `NULL` nunca aparecem em nenhuma página, sem nenhum erro.
+
+Torne ordenáveis apenas campos não anuláveis em uma rota por cursor, incluindo a ordenação padrão e os campos de `sortFields`. `ostrel:make:crud --pagination=cursor` deixa de fora os campos anuláveis por esse motivo.
+:::
+
 ## Limites
 
-- A paginação é por número de página. A paginação por cursor não é suportada.
 - As consultas com várias entidades raiz, ou cuja entidade raiz tem um identificador composto, são recusadas.
 - A consulta deve selecionar sua entidade raiz, como faz `createQueryBuilder('b')`: uma consulta que seleciona apenas campos é recusada.
 
-O design é descrito no [ADR 0019](../../adr/0019-doctrine-bridge.md).
+O design é descrito no [ADR 0019](../../adr/0019-doctrine-bridge.md) e no [ADR 0022](../../adr/0022-cursor-pagination.md).
