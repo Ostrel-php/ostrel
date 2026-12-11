@@ -27,6 +27,10 @@ The other classes are now marked `@internal`, and PHPStan reports their use in y
 
 Service identifiers (`ostrel.*`), except `ostrel.security.unauthorized_handler`, and request attributes (`_ostrel_*`) are internal too.
 
+## `GetList::$pagination`
+
+The `pagination` property of `#[GetList]` is typed `bool|string`, instead of `bool`: it holds `'cursor'` on a route paginated by cursor. Code reading the attribute, such as a route loader or a listener, must not assume a boolean.
+
 ## OpenAPI: exceptions of `#[ApiDoc]`
 
 An HTTP exception of your application listed in `#[ApiDoc(problems: [...])]` whose status cannot be known without building it used to be described as a `500`. It now stops the build of the document. Declare its status:
