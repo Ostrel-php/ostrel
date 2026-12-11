@@ -66,7 +66,7 @@ make bc                                 # breaks of the public API since the las
 make install-lowest && make test        # test suite with the lowest dependency versions
 ```
 
-`make bc` needs PHP 8.4 or 8.5: set `PHP_VERSION` in `.env`, then run `make down up`. Until 1.0 it only warns. After `make install-lowest`, `composer update` brings back the latest versions.
+`make bc` needs PHP 8.4 or 8.5: set `PHP_VERSION` in `.env`, then run `make down up`. It fails on any break of the public API since the last tag: a break waits for the next major version. After `make install-lowest`, `composer update` brings back the latest versions.
 
 ## Coding rules
 

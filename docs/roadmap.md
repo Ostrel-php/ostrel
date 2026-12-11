@@ -82,6 +82,6 @@
 - [x] Authentication errors (`401`) answered as problems ([ADR 0024](adr/0024-authentication-problems.md))
 - [x] OpenAPI description of `#[MapUploadedFile]`: `multipart/form-data` request body and `422` response
 - [x] `#[ApiDoc(problems: ...)]`: report the exceptions whose status cannot be known
-- [ ] Release 1.0.0
+- [x] Release 1.0.0
 
 Candidate, to be decided by an ADR: conditional requests (`ETag`, `If-None-Match`, `If-Match`).

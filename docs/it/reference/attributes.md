@@ -1,7 +1,7 @@
 ---
 title: Attributi e classi
 description: Tutti gli attributi di Ostrel, con i loro argomenti, e le classi che un controller riceve o restituisce.
-source_blob: fb9e437aa234
+source_blob: dafee6505748
 ---
 
 ## Attributi di rotta
@@ -145,7 +145,7 @@ Richiederne uno su un'altra rotta è un errore.
 
 Gli attributi, le classi e i servizi di questa pagina, `Ostrel\OstrelBundle`, le chiavi di [configurazione](../configuration.md) e i comandi formano l'API pubblica di Ostrel. Ne fa parte anche il comportamento HTTP: parametri di query, involucro delle collezioni, header `Link`, codici di stato e membri delle risposte di problema.
 
-A partire dalla versione 1.0, una versione minore non rompe mai l'API pubblica. Una funzionalità viene rimossa solo in una versione maggiore, dopo una versione minore in cui genera una deprecazione. Prima della 1.0, una versione minore può ancora romperla: il changelog indica allora cosa modificare.
+A partire dalla versione 1.0, una versione minore non rompe mai l'API pubblica. Una funzionalità viene rimossa solo in una versione maggiore, dopo una versione minore in cui genera una deprecazione.
 
 Tutte le altre classi sono marcate `@internal`, e PHPStan ne segnala l'uso nel tuo codice. Non sono coperti: il codice scritto dal maker, che appartiene alla tua applicazione, il contenuto del documento OpenAPI, il pannello del profiler e i messaggi di errore.
 

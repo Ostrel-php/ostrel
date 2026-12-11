@@ -1,7 +1,7 @@
 ---
 title: Attribute und Klassen
 description: Alle Attribute von Ostrel mit ihren Argumenten sowie die Klassen, die ein Controller erhält oder zurückgibt.
-source_blob: fb9e437aa234
+source_blob: dafee6505748
 ---
 
 ## Routen-Attribute
@@ -145,7 +145,7 @@ Eines davon auf einer anderen Route anzufordern ist ein Fehler.
 
 Die Attribute, Klassen und Services dieser Seite, `Ostrel\OstrelBundle`, die [Konfigurationsschlüssel](../configuration.md) und die Befehle bilden die öffentliche API von Ostrel. Dazu gehört auch das HTTP-Verhalten: Query-Parameter, Hülle der Collections, `Link`-Header, Statuscodes und Felder der Problem-Antworten.
 
-Ab Version 1.0 bricht eine Minor-Version die öffentliche API nie. Eine Funktion wird nur in einer Major-Version entfernt, nach einer Minor-Version, in der sie eine Deprecation auslöst. Vor 1.0 kann eine Minor-Version sie noch brechen: Das Changelog beschreibt dann, was zu ändern ist.
+Ab Version 1.0 bricht eine Minor-Version die öffentliche API nie. Eine Funktion wird nur in einer Major-Version entfernt, nach einer Minor-Version, in der sie eine Deprecation auslöst.
 
 Alle anderen Klassen sind mit `@internal` markiert, und PHPStan meldet ihre Verwendung in deinem Code. Nicht abgedeckt sind: der vom Maker geschriebene Code, der deiner Anwendung gehört, der Inhalt des OpenAPI-Dokuments, das Profiler-Panel und die Fehlermeldungen.
 

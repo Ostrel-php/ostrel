@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Backward compatibility check (make bc, ADR 0021) -->
+<roave-bc-check
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="tools/bc-check/vendor/roave/backward-compatibility-check/Resources/schema.xsd">
+    <baseline>
+        <!-- The validation groups of #[MapFilter], inherited from Symfony, may be an Expression: symfony/expression-language is not installed -->
+        <ignored-regex>#\[BC\] SKIPPED: .*"Symfony\\Component\\ExpressionLanguage\\Expression" could not be found#</ignored-regex>
+    </baseline>
+</roave-bc-check>

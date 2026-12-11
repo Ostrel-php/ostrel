@@ -31,9 +31,8 @@ jobs:
       - run: make cs
       - run: make stan
       - run: make deps
-      # Warns until 1.0, then blocks (ADR 0021)
+      # Breaks of the public API since the last tag fail the build (ADR 0021)
       - run: make bc BC_ARGS=--format=github-actions
-        continue-on-error: true
       - run: make down
         if: always()
 

@@ -54,9 +54,10 @@ deps: ## Check that every package used by the code is declared in composer.json
 
 qa: lint cs stan deps test ## Run all quality checks
 
+# The optional integrations (Doctrine, Security) are in require-dev: their classes must be found
 bc: ## Report the breaks of the public API since the last tag (PHP 8.4 or 8.5: PHP_VERSION=8.4 make up)
 	$(PHP) composer install --working-dir=tools/bc-check
-	$(PHP) tools/bc-check/vendor/bin/roave-backward-compatibility-check $(BC_ARGS)
+	$(PHP) tools/bc-check/vendor/bin/roave-backward-compatibility-check --install-development-dependencies $(BC_ARGS)
 
 recipe: ## Compile the Flex recipe into var/recipes, to publish in Ostrel-php/recipes
 	$(PHP) sh -c "rm -rf var/recipes && php recipe/compile.php var/recipes"
