@@ -38,7 +38,8 @@ final class DumpOpenApiCommand extends Command
     {
         $this
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format: "json", or "yaml" when symfony/yaml is installed', 'json')
-            ->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'File to write, the standard output when omitted');
+            ->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'File to write, the standard output when omitted')
+            ->addOption('api-version', null, InputOption::VALUE_REQUIRED, 'API version whose document is written, see #[ApiVersion]; the routes without version when omitted');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -57,8 +58,18 @@ final class DumpOpenApiCommand extends Command
             return Command::INVALID;
         }
 
+        $version = $input->getOption('api-version');
+        $versions = $this->document->versions();
+        if (null !== $version && !\in_array($version, $versions, true)) {
+            $io->error([] === $versions
+                ? 'The API has no version: no route carries #[ApiVersion].'
+                : \sprintf('Unknown API version "%s": use one of "%s".', \is_string($version) ? $version : get_debug_type($version), implode('", "', $versions)));
+
+            return Command::INVALID;
+        }
+
         // Objects keep empty maps as maps
-        $document = json_decode($this->document->json(), false, flags: \JSON_THROW_ON_ERROR);
+        $document = json_decode($this->document->json(\is_string($version) ? $version : null), false, flags: \JSON_THROW_ON_ERROR);
         $content = 'yaml' === $format
             ? Yaml::dump($document, 20, 2, Yaml::DUMP_OBJECT_AS_MAP | Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE | Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK)
             : json_encode($document, ViewListener::JSON_ENCODE_OPTIONS | \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR)."\n";

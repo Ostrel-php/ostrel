@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace Ostrel\Maker;
 
+use Ostrel\Attribute\ApiVersion;
+
 /**
  * The entity exposed by a generated CRUD, and the classes around it.
  *
@@ -26,6 +28,7 @@ final readonly class CrudResource
      * @param array<value-of<CrudOperation>, string> $dtos        Full names of the input DTOs and of the filter, by operation
      * @param string                                 $view        Full name of the output DTO
      * @param bool                                   $cursor      Whether the list is paginated by cursor (ADR 0022)
+     * @param string|null                            $apiVersion  API version of the routes (ADR 0023)
      */
     public function __construct(
         public string $entity,
@@ -36,6 +39,7 @@ final readonly class CrudResource
         public array $dtos,
         public string $view,
         public bool $cursor = false,
+        public ?string $apiVersion = null,
     ) {
     }
 
@@ -56,6 +60,14 @@ final readonly class CrudResource
     public function itemPath(): string
     {
         return \sprintf('/{%s:%s%s}', $this->identifier, $this->variable(), $this->requirement);
+    }
+
+    /**
+     * The #[ApiVersion] attribute of the classes declaring routes, null without version.
+     */
+    public function apiVersionAttribute(Imports $imports): ?string
+    {
+        return null !== $this->apiVersion ? \sprintf("#[%s('%s')]", $imports->add(ApiVersion::class), $this->apiVersion) : null;
     }
 
     /**

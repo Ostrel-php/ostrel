@@ -9,12 +9,16 @@ The format is based on [Keep a Changelog][keep-a-changelog], and Ostrel follows 
 - **Cursor pagination:** `#[GetList(pagination: 'cursor')]` routes receive a `CursorPagination` and return a `CursorPage`, with `first`, `prev` and `next` links and no total (ADR 0022). The cursor query parameter is set with `ostrel.pagination.cursor_parameter`.
 - **Doctrine bridge:** `QueryPaginator::paginateByCursor()` paginates a query by cursor. A cursor built for another sort gives a `400` problem.
 - `ostrel:make:crud --pagination=cursor` generates a list paginated by cursor.
+- **API versions:** `#[ApiVersion]` serves routes under a version prefix, `/v2` by default, with one OpenAPI document per version and the `Deprecation` and `Sunset` headers for deprecated versions (ADR 0023). Without the attribute, nothing changes. `ostrel:make:crud --api-version` and `ostrel:openapi:dump --api-version` follow.
+- **Security:** `ostrel.security.unauthorized_handler` answers missing or invalid credentials with a `401` problem, as entry point and failure handler of a Symfony Security firewall (ADR 0024).
+- **OpenAPI:** the files of `#[MapUploadedFile]` are described as a `multipart/form-data` request body.
 
 ### Changed
 
 - The public API is the one described by the user documentation. The other classes are marked `@internal` (ADR 0021).
+- **OpenAPI:** an HTTP exception listed in `#[ApiDoc(problems: ...)]` whose status cannot be known, such as `UnauthorizedHttpException`, stops the build of the document instead of being described as a `500`. Declare its status with `#[Problem(status: ...)]`.
 - `QueryPaginator` refuses a query that does not select its root entity, with a clear message: Doctrine cannot paginate it.
-- DoctrineBundle 3.1 is now the minimum version: 3.0 does not support Symfony 8. Doctrine ORM 3.7.6 is the minimum version: earlier 3.7 versions fail to paginate by cursor on a joined field. `symfony/translation-contracts` versions that trigger deprecations on PHP 8.4 are refused.
+- DoctrineBundle 3.1 is now the minimum version: 3.0 does not support Symfony 8. Doctrine ORM 3.7.6 is the minimum version: earlier 3.7 versions fail to paginate by cursor on a joined field. `symfony/translation-contracts` and `symfony/polyfill-php83` versions that trigger deprecations on PHP 8.4 are refused.
 
 ## [0.2.0] - 2026-12-10
 

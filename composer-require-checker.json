@@ -30,6 +30,9 @@
         "Symfony\\Bundle\\MakerBundle\\MakerBundle",
         "Symfony\\Bundle\\MakerBundle\\Str",
         "Symfony\\Bridge\\Doctrine\\Attribute\\MapEntity",
+        "Symfony\\Component\\Security\\Core\\Exception\\AuthenticationException",
+        "Symfony\\Component\\Security\\Http\\Authentication\\AuthenticationFailureHandlerInterface",
+        "Symfony\\Component\\Security\\Http\\EntryPoint\\AuthenticationEntryPointInterface",
         "Symfony\\Component\\Yaml\\Yaml"
     ],
     "php-core-extensions": [

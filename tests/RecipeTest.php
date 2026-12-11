@@ -48,7 +48,7 @@ final class RecipeTest extends TestCase
         $values = self::yaml($uncommented);
 
         self::assertSame(self::process([]), self::process($values));
-        self::assertSame(['view', 'errors', 'openapi', 'pagination', 'sorting'], array_keys($values), 'Every option must be listed.');
+        self::assertSame(['view', 'errors', 'openapi', 'pagination', 'sorting', 'versioning'], array_keys($values), 'Every option must be listed.');
     }
 
     public function testRoutesImportTheDtoRoutes(): void

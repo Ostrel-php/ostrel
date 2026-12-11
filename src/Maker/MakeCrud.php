@@ -14,6 +14,7 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Doctrine\ORM\Mapping\ClassMetadata as ORMClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Mapping\ClassMetadata;
+use Ostrel\Attribute\ApiVersion;
 use Ostrel\Attribute\GetList;
 use Ostrel\Attribute\Patch;
 use Ostrel\Attribute\Post;
@@ -66,6 +67,7 @@ final class MakeCrud extends AbstractMaker
             ->addOption('style', null, InputOption::VALUE_REQUIRED, 'Where the routes are declared: controller, dto', suggestedValues: self::STYLES)
             ->addOption('path', null, InputOption::VALUE_REQUIRED, 'Path of the collection')
             ->addOption('pagination', null, InputOption::VALUE_REQUIRED, 'Pagination of the list: page, cursor', 'page', self::PAGINATIONS)
+            ->addOption('api-version', null, InputOption::VALUE_REQUIRED, 'API version of the routes (e.g. <fg=yellow>2</>), see #[ApiVersion]')
             ->setHelp(<<<'HELP'
                 The <info>%command.name%</info> command creates the API of a Doctrine entity: list, read, create, replace, partial update and delete.
 
@@ -78,6 +80,10 @@ final class MakeCrud extends AbstractMaker
                 The list is paginated by page number. Use <comment>--pagination=cursor</comment> to paginate it by cursor; nullable fields are then not sortable:
 
                   <info>php %command.full_name% Book --pagination=cursor</info>
+
+                Use <comment>--api-version</comment> to serve the routes in a version of the API, under its prefix:
+
+                  <info>php %command.full_name% Book --api-version=2</info>
                 HELP);
     }
 
@@ -106,6 +112,15 @@ final class MakeCrud extends AbstractMaker
             throw new InvalidArgumentException(\sprintf('The pagination must be one of: %s.', implode(', ', self::PAGINATIONS)));
         }
 
+        $apiVersion = $input->getOption('api-version');
+        if (null !== $apiVersion) {
+            try {
+                new ApiVersion(\is_string($apiVersion) ? $apiVersion : '');
+            } catch (\InvalidArgumentException $exception) {
+                throw new InvalidArgumentException($exception->getMessage(), previous: $exception);
+            }
+        }
+
         $prefix = $generator->getRootNamespace().'\Entity\\';
         $relativeName = str_starts_with($entity, $prefix) ? substr($entity, \strlen($prefix)) : Str::getShortClassName($entity);
 
@@ -125,7 +140,7 @@ final class MakeCrud extends AbstractMaker
             throw new InvalidArgumentException(\sprintf('The entity "%s" needs properties that can be read and written, with a supported type.', $entity));
         }
 
-        $resource = self::resource($entity, $path, $metadata, $filterFields, $generator->getRootNamespace(), $relativeName, 'cursor' === $pagination);
+        $resource = self::resource($entity, $path, $metadata, $filterFields, $generator->getRootNamespace(), $relativeName, 'cursor' === $pagination, \is_string($apiVersion) ? $apiVersion : null);
         $handlers = [];
         if ('dto' === $style) {
             $shortName = Str::getShortClassName($entity);
@@ -144,7 +159,7 @@ final class MakeCrud extends AbstractMaker
             [CrudOperation::Replace, DtoType::Input, $updateFields, Put::class, $path.$resource->itemPath(), ''],
             [CrudOperation::Update, DtoType::Partial, $updateFields, Patch::class, $path.$resource->itemPath(), ''],
         ] as [$operation, $type, $fields, $attribute, $routePath, $arguments]) {
-            $route = isset($handlers[$operation->value]) ? new DtoRoute($attribute, $routePath, $handlers[$operation->value], $arguments) : null;
+            $route = isset($handlers[$operation->value]) ? new DtoRoute($attribute, $routePath, $handlers[$operation->value], $arguments, $resource->apiVersion) : null;
             $this->dtoGenerator->generate($generator, $resource->dtos[$operation->value], $type, $fields, $route);
         }
         $this->dtoGenerator->generate($generator, $resource->view, DtoType::Output, $viewFields);
@@ -170,8 +185,9 @@ final class MakeCrud extends AbstractMaker
      * @param ClassMetadata<object> $metadata
      * @param non-empty-list<Field> $filterFields
      * @param bool                  $cursor       Whether the list is paginated by cursor: rows with NULL in a sorted column would be skipped (ADR 0022)
+     * @param string|null           $apiVersion   API version of the routes (ADR 0023)
      */
-    private static function resource(string $entity, string $path, ClassMetadata $metadata, array $filterFields, string $rootNamespace, string $relativeName, bool $cursor): CrudResource
+    private static function resource(string $entity, string $path, ClassMetadata $metadata, array $filterFields, string $rootNamespace, string $relativeName, bool $cursor, ?string $apiVersion): CrudResource
     {
         $identifiers = $metadata->getIdentifierFieldNames();
         $identifier = $identifiers[0] ?? null;
@@ -199,6 +215,7 @@ final class MakeCrud extends AbstractMaker
             ],
             $dto.$shortName.'View',
             $cursor,
+            $apiVersion,
         );
     }
 

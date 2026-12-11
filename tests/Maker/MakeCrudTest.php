@@ -273,6 +273,23 @@ final class MakeCrudTest extends MakerTestCase
         self::assertSame(400, $this->call('GET', '/books?sort=subtitle')[0]);
     }
 
+    public function testApiVersion(): void
+    {
+        $this->writeEntity();
+        $this->make('ostrel:make:crud', ['entity' => 'Book', '--path' => '/books', '--style' => 'dto', '--api-version' => '2']);
+        $this->createSchema();
+        $this->assertStaticAnalysisPasses('src/Controller', 'src/Dto', 'src/Filter', 'src/Handler');
+
+        self::assertStringContainsString("#[Route('/books')]\n#[ApiVersion('2')]\nfinal readonly class BookController", (string) file_get_contents($this->directory.'/src/Controller/BookController.php'));
+        self::assertStringContainsString("#[Post('/books', handler: CreateBookHandler::class, status: 201)]\n#[ApiVersion('2')]\n", (string) file_get_contents($this->directory.'/src/Dto/Book/CreateBook.php'));
+
+        $book = ['title' => 'Dune', 'genre' => 'novel', 'publishedAt' => '1965-08-01T00:00:00+00:00', 'tags' => [], 'page' => 412];
+        self::assertSame(201, $this->call('POST', '/v2/books', $book)[0]);
+        self::assertSame(200, $this->call('GET', '/v2/books/1')[0]);
+        self::assertSame(['Dune'], $this->titles('/v2/books'));
+        self::assertSame(404, $this->call('GET', '/books/1')[0]);
+    }
+
     public function testExistingFilesAreKeptAndNothingIsWritten(): void
     {
         $this->writeEntity();
@@ -298,6 +315,7 @@ final class MakeCrudTest extends MakerTestCase
         yield 'unknown class' => [['entity' => 'Unknown'], 'The class "Unknown" does not exist.'];
         yield 'not an entity' => [['entity' => \stdClass::class], 'is not a Doctrine entity'];
         yield 'unknown style' => [['entity' => 'Book', '--style' => 'other'], 'The style must be one of: controller, dto.'];
+        yield 'invalid API version' => [['entity' => 'Book', '--api-version' => 'v 2'], 'The API version "v 2" must only contain letters, digits, ".", "_" or "-".'];
         yield 'unknown pagination' => [['entity' => 'Book', '--pagination' => 'offset'], 'The pagination must be one of: page, cursor.'];
         yield 'invalid path' => [['entity' => 'Book', '--path' => '/books/'], 'The path of the collection must start with "/"'];
     }

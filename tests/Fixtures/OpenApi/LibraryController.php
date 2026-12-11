@@ -24,9 +24,12 @@ use Ostrel\Pagination\Pagination;
 use Ostrel\Sorting\Sort;
 use Ostrel\Tests\Fixtures\Error\MappedProblem;
 use Ostrel\Tests\Fixtures\Error\OutOfStock;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\HttpKernel\Attribute\Serialize;
+use Symfony\Component\Validator\Constraints\File;
 
 #[ApiDoc(tags: ['Library'])]
 final class LibraryController
@@ -92,6 +95,18 @@ final class LibraryController
     public function summary(): ?LibraryBook
     {
         return random_int(0, 1) ? new LibraryBook('Dune', 1965, LibraryFormat::Paperback) : null;
+    }
+
+    /**
+     * @param list<UploadedFile> $pages
+     */
+    #[Post('/library/books/{id}/cover', name: 'library_cover_upload', status: 201)]
+    public function uploadCover(
+        int $id,
+        #[MapUploadedFile(new File(mimeTypes: ['image/png', 'image/jpeg']))] UploadedFile $cover,
+        #[MapUploadedFile(name: 'scans')] array $pages = [],
+    ): LibraryBook {
+        return new LibraryBook('Dune', 1965, LibraryFormat::Paperback);
     }
 
     /**

@@ -47,6 +47,9 @@ final readonly class CrudGenerator
     {
         $imports = new Imports($class);
         $attribute = \sprintf('#[%s(%s)]', $imports->add(Route::class), RoutePath::code($resource->path));
+        if (null !== $version = $resource->apiVersionAttribute($imports)) {
+            $attribute .= "\n".$version;
+        }
         $methods = [];
         foreach ($operations as $operation) {
             $methods[] = ['name' => $operation->value, 'attribute' => self::attribute($operation, $resource, $imports)] + self::method($operation, $resource, $imports);

@@ -15,12 +15,14 @@ use Ostrel\Attribute\GetList;
 use Ostrel\Attribute\HttpMethodRoute;
 use Ostrel\Error\ProblemSource;
 use Ostrel\Pagination\PaginationSettings;
+use Ostrel\Routing\ApiVersioning;
 use Ostrel\View\EntityDetector;
 use Symfony\Component\Config\Resource\ResourceInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\HttpKernel\Attribute\Serialize;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Routing\Route;
@@ -34,6 +36,7 @@ use Symfony\Component\TypeInfo\Type\ObjectType;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 use Symfony\Component\TypeInfo\TypeResolver\TypeResolver;
 use Symfony\Component\TypeInfo\TypeResolver\TypeResolverInterface;
+use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -54,11 +57,12 @@ final readonly class DocumentFactory
     private TypeResolverInterface $typeResolver;
 
     /**
-     * @param list<string>                                       $formats           Enabled response formats
-     * @param array<string, mixed>                               $info              The OpenAPI "info" object
+     * @param list<string>                                       $formats            Enabled response formats
+     * @param array<string, mixed>                               $info               The OpenAPI "info" object
      * @param iterable<OpenApiProcessorInterface>                $processors
-     * @param array<class-string, array{status_code?: int|null}> $exceptionsMapping The "framework.exceptions" configuration
-     * @param bool                                               $problems          Whether errors are rendered as problems ("ostrel.errors", ADR 0015)
+     * @param array<class-string, array{status_code?: int|null}> $exceptionsMapping  The "framework.exceptions" configuration
+     * @param bool                                               $problems           Whether errors are rendered as problems ("ostrel.errors", ADR 0015)
+     * @param list<string>                                       $deprecatedVersions API versions whose operations are deprecated (ADR 0023)
      */
     public function __construct(
         private RouterInterface $router,
@@ -72,14 +76,39 @@ final readonly class DocumentFactory
         private bool $problems = true,
         ?TypeResolverInterface $typeResolver = null,
         private EntityDetector $entities = new EntityDetector(),
+        private array $deprecatedVersions = [],
     ) {
         $this->typeResolver = $typeResolver ?? TypeResolver::create();
     }
 
     /**
+     * The API versions of the Ostrel routes, empty when #[ApiVersion] is not used (ADR 0023).
+     *
+     * @return array{list<string>, array<ResourceInterface>} The versions and the routing resources they were read from
+     */
+    public function versions(): array
+    {
+        $routes = $this->router->getRouteCollection();
+        $versions = [];
+        foreach ($routes->all() as $route) {
+            $version = $route->getDefault(ApiVersioning::VERSION_DEFAULT);
+            if (\is_string($version) && \array_key_exists(HttpMethodRoute::STATUS_DEFAULT, $route->getDefaults())) {
+                $versions[$version] = true;
+            }
+        }
+        $versions = array_keys($versions);
+        sort($versions);
+
+        return [array_map(strval(...), $versions), $routes->getResources()];
+    }
+
+    /**
+     * Without version, the document describes the routes without version. With
+     * a version, it adds the routes of the version (ADR 0023).
+     *
      * @return array{array<string, mixed>, list<class-string>, array<ResourceInterface>} The document, the classes and the routing resources it was built from
      */
-    public function build(): array
+    public function build(?string $version = null): array
     {
         $schemas = new SchemaFactory($this->typeResolver, $this->validator, new DocBlock(), new ConstraintTranslator());
         // Without problems, errors keep their status only
@@ -93,8 +122,15 @@ final readonly class DocumentFactory
             if (!\array_key_exists(HttpMethodRoute::STATUS_DEFAULT, $route->getDefaults()) || null === $method = self::controller($route)) {
                 continue;
             }
+            $routeVersion = $route->getDefault(ApiVersioning::VERSION_DEFAULT);
+            if (null !== $routeVersion && $version !== $routeVersion) {
+                continue;
+            }
 
             $operation = $this->operation($name, $route, $method, $context);
+            if (\in_array($routeVersion, $this->deprecatedVersions, true)) {
+                $operation['deprecated'] = true;
+            }
             foreach ($route->getMethods() as $httpMethod) {
                 $paths[$route->getPath()][strtolower($httpMethod)] = $operation;
             }
@@ -175,6 +211,11 @@ final readonly class DocumentFactory
             $problems[Response::HTTP_BAD_REQUEST][] = $generic;
             $problems[Response::HTTP_UNSUPPORTED_MEDIA_TYPE][] = $generic;
             $problems[$mapping->validationFailedStatusCode][] = $generic;
+        } elseif (null !== $upload = self::uploadedFiles($method)) {
+            [$operation['requestBody'], $statuses] = $upload;
+            foreach ($statuses as $status) {
+                $problems[$status][] = $generic;
+            }
         }
 
         foreach ($method->getParameters() as $parameter) {
@@ -203,7 +244,7 @@ final readonly class DocumentFactory
         $responses = $this->successResponses($route, $method, $formats, $context);
 
         foreach ($apiDoc->problems as $exception) {
-            $problems[$this->problemStatus($exception)][] = $this->problems ? $this->exceptionSchema($exception, $context) : $generic;
+            $problems[$this->problemStatus($exception, $method)][] = $this->problems ? $this->exceptionSchema($exception, $context) : $generic;
         }
 
         ksort($problems);
@@ -258,6 +299,56 @@ final readonly class DocumentFactory
             'required' => !$parameter->allowsNull() && !$parameter->isDefaultValueAvailable(),
             'content' => self::content($accepted, self::MEDIA_TYPES, $schema),
         ];
+    }
+
+    /**
+     * The multipart request body of the files mapped by #[MapUploadedFile], null without such a file.
+     *
+     * @return array{array<string, mixed>, list<int>}|null The request body and the statuses of the validation failures
+     */
+    private static function uploadedFiles(\ReflectionMethod $method): ?array
+    {
+        $file = ['type' => 'string', 'contentMediaType' => 'application/octet-stream'];
+        $properties = [];
+        $required = [];
+        $encoding = [];
+        $statuses = [];
+
+        foreach ($method->getParameters() as $parameter) {
+            $mapping = ($parameter->getAttributes(MapUploadedFile::class, \ReflectionAttribute::IS_INSTANCEOF)[0] ?? null)?->newInstance();
+            if (null === $mapping) {
+                continue;
+            }
+
+            $name = $mapping->name ?? $parameter->name;
+            $type = $parameter->getType();
+            $properties[$name] = $type instanceof \ReflectionNamedType && 'array' === $type->getName() ? ['type' => 'array', 'items' => $file] : $file;
+            if (!$parameter->allowsNull() && !$parameter->isDefaultValueAvailable()) {
+                $required[] = $name;
+            }
+
+            $mediaTypes = [];
+            foreach (\is_array($mapping->constraints) ? $mapping->constraints : array_filter([$mapping->constraints]) as $constraint) {
+                if ($constraint instanceof File) {
+                    $mediaTypes = [...$mediaTypes, ...array_filter((array) $constraint->mimeTypes, \is_string(...))];
+                }
+            }
+            if ([] !== $mediaTypes) {
+                $encoding[$name] = ['contentType' => implode(', ', $mediaTypes)];
+            }
+            $statuses[] = $mapping->validationFailedStatusCode;
+        }
+
+        if ([] === $properties) {
+            return null;
+        }
+
+        $schema = array_filter(['type' => 'object', 'properties' => $properties, 'required' => $required], static fn (mixed $value): bool => [] !== $value);
+
+        return [[
+            'required' => [] !== $required,
+            'content' => ['multipart/form-data' => array_filter(['schema' => $schema, 'encoding' => $encoding], static fn (mixed $value): bool => [] !== $value)],
+        ], array_values(array_unique($statuses))];
     }
 
     /**
@@ -519,8 +610,9 @@ final readonly class DocumentFactory
      * The status of an exception: "framework.exceptions", then #[Problem], then the exception itself.
      *
      * @param class-string<\Throwable> $exception
+     * @param \ReflectionMethod        $method    The controller declaring the exception in #[ApiDoc]
      */
-    private function problemStatus(string $exception): int
+    private function problemStatus(string $exception, \ReflectionMethod $method): int
     {
         foreach ($this->exceptionsMapping as $class => $config) {
             if (is_a($exception, $class, true) && null !== ($config['status_code'] ?? null)) {
@@ -528,7 +620,13 @@ final readonly class DocumentFactory
             }
         }
 
-        return ProblemSource::attribute($exception)->status ?? self::httpStatus($exception) ?? Response::HTTP_INTERNAL_SERVER_ERROR;
+        $status = ProblemSource::attribute($exception)->status ?? self::httpStatus($exception);
+        // An HTTP exception built with its status, such as UnauthorizedHttpException, would be described as a 500
+        if (null === $status && is_a($exception, HttpExceptionInterface::class, true)) {
+            throw new \LogicException(\sprintf('The status of the exception "%s", declared in the #[ApiDoc] of "%s::%s()", cannot be known without building it: set it with #[Problem(status: ...)] on the exception, or under "framework.exceptions".', $exception, $method->class, $method->name));
+        }
+
+        return $status ?? Response::HTTP_INTERNAL_SERVER_ERROR;
     }
 
     /**

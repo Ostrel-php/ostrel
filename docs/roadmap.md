@@ -78,7 +78,10 @@
 - [ ] Upgrade guide (`UPGRADE-x.0.md`) and "Deprecated" section in the changelog
 - [x] Cursor pagination ([ADR 0022](adr/0022-cursor-pagination.md), deferred by [ADR 0011](adr/0011-collections-and-pagination.md))
 - [x] Cookbook: authentication, file uploads
-- [ ] API versioning: native feature or cookbook, to be decided
+- [x] API versioning by path, enabled by `#[ApiVersion]` ([ADR 0023](adr/0023-api-versioning.md)): one OpenAPI document per version, deprecation headers
+- [x] Authentication errors (`401`) answered as problems ([ADR 0024](adr/0024-authentication-problems.md))
+- [x] OpenAPI description of `#[MapUploadedFile]`: `multipart/form-data` request body and `422` response
+- [x] `#[ApiDoc(problems: ...)]`: report the exceptions whose status cannot be known
 - [ ] Release 0.3.0
 - [ ] Release 1.0.0, when the API is ready
 

@@ -19,6 +19,7 @@ use Ostrel\Pagination\CursorPage;
 use Ostrel\Pagination\CursorPagination;
 use Ostrel\Pagination\Page;
 use Ostrel\Pagination\Pagination;
+use Ostrel\Routing\ApiVersioning;
 use Ostrel\Sorting\Sort;
 use Ostrel\View\EventListener\FormatNegotiationListener;
 use Ostrel\View\FormatNegotiator;
@@ -45,7 +46,8 @@ use Symfony\Component\VarDumper\Cloner\VarCloner;
  * Only registered with the profiler. What the request and the response do
  * not hold is captured from the kernel events, and forgotten with the request.
  *
- * @phpstan-type RouteData array{name: string|null, attribute: string, controller: string|null, dto: string|null, list: array<array-key, mixed>|null}
+ * @phpstan-type DeprecationData array{since: string, sunset: string|null, link: string|null}
+ * @phpstan-type RouteData array{name: string|null, attribute: string, controller: string|null, dto: string|null, list: array<array-key, mixed>|null, version: string|null, deprecation: DeprecationData|null}
  * @phpstan-type NegotiationData array{accept: string|null, mediaTypes: list<string>, fixed: bool, format: string|null, mediaType: string|null}
  * @phpstan-type StatusData array{code: int, source: string, error: bool}
  * @phpstan-type ResultData array{type: string, map: string|null, value: Data}
@@ -73,15 +75,17 @@ final class OstrelDataCollector extends AbstractDataCollector implements EventSu
     private readonly \WeakMap $captured;
 
     /**
-     * @param bool                                               $viewEnabled       Whether "ostrel.view" is enabled (ADR 0015)
-     * @param ProblemScope|null                                  $scope             Null when "ostrel.errors" is disabled
-     * @param array<class-string, array{status_code?: int|null}> $exceptionsMapping The "framework.exceptions" configuration
+     * @param bool                                               $viewEnabled        Whether "ostrel.view" is enabled (ADR 0015)
+     * @param ProblemScope|null                                  $scope              Null when "ostrel.errors" is disabled
+     * @param array<class-string, array{status_code?: int|null}> $exceptionsMapping  The "framework.exceptions" configuration
+     * @param array<string, DeprecationData>                     $deprecatedVersions Deprecated API versions, by version (ADR 0023)
      */
     public function __construct(
         private readonly FormatNegotiator $negotiator,
         private readonly bool $viewEnabled = true,
         private readonly ?ProblemScope $scope = null,
         private readonly array $exceptionsMapping = [],
+        private readonly array $deprecatedVersions = [],
     ) {
         $this->captured = new \WeakMap();
     }
@@ -164,7 +168,7 @@ final class OstrelDataCollector extends AbstractDataCollector implements EventSu
         $problem = null !== $exception ? $this->problem($request, $response, $exception) : null;
 
         $this->data = [
-            'route' => $isRoute ? self::route($request) : null,
+            'route' => $isRoute ? $this->route($request) : null,
             'negotiation' => $isRoute && $this->viewEnabled ? $this->negotiation($request, $response) : null,
             'status' => $isRoute || null !== $problem ? self::status($request, $response, $exception) : null,
             'mediaType' => $response->headers->get('Content-Type'),
@@ -279,8 +283,11 @@ final class OstrelDataCollector extends AbstractDataCollector implements EventSu
     /**
      * @return RouteData
      */
-    private static function route(Request $request): array
+    private function route(Request $request): array
     {
+        $version = $request->attributes->get(ApiVersioning::VERSION_DEFAULT);
+        $version = \is_string($version) ? $version : null;
+
         $name = $request->attributes->get('_route');
         $controller = $request->attributes->get('_controller');
         $dto = $request->attributes->get(HttpMethodRoute::DTO_DEFAULT);
@@ -293,6 +300,8 @@ final class OstrelDataCollector extends AbstractDataCollector implements EventSu
             'controller' => \is_string($controller) ? $controller : null,
             'dto' => \is_string($dto) ? $dto : null,
             'list' => \is_array($list) ? $list : null,
+            'version' => $version,
+            'deprecation' => null !== $version ? $this->deprecatedVersions[$version] ?? null : null,
         ];
     }
 

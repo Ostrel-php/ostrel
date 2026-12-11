@@ -16,6 +16,7 @@ use Ostrel\Attribute\HttpMethodRoute;
 use Ostrel\Bridge\Doctrine\ArgumentResolver\EntityValueResolver;
 use Ostrel\Bridge\Doctrine\QueryFilter;
 use Ostrel\Bridge\Doctrine\QueryPaginator;
+use Ostrel\DependencyInjection\Compiler\ApiVersionPass;
 use Ostrel\DependencyInjection\Compiler\DataCollectorPass;
 use Ostrel\DependencyInjection\Compiler\DtoRoutePass;
 use Ostrel\DependencyInjection\Compiler\ExceptionMappingPass;
@@ -47,7 +48,10 @@ use Ostrel\Pagination\ArgumentResolver\PaginationValueResolver;
 use Ostrel\Pagination\CollectionRepresentation;
 use Ostrel\Pagination\PaginationSettings;
 use Ostrel\Profiler\OstrelDataCollector;
+use Ostrel\Routing\ApiVersioning;
 use Ostrel\Routing\DtoRouteLoader;
+use Ostrel\Routing\EventListener\ApiDeprecationListener;
+use Ostrel\Security\UnauthorizedHandler;
 use Ostrel\Sorting\ArgumentResolver\SortValueResolver;
 use Ostrel\Sorting\EventListener\UnsortableRouteListener;
 use Ostrel\View\EntityDetector;
@@ -62,6 +66,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -152,6 +157,49 @@ final class OstrelBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('versioning')
+                    ->info('API versions, enabled by #[ApiVersion] (ADR 0023).')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('prefix')
+                            ->info('Path prefix of the routes of a version.')
+                            ->defaultValue(ApiVersioning::DEFAULT_PREFIX)
+                            ->validate()
+                                ->ifTrue(static fn (mixed $prefix): bool => !\is_string($prefix) || 1 !== preg_match('#^/[^{}]*\{version\}[^{}]*$#', $prefix) || str_ends_with($prefix, '/'))
+                                ->thenInvalid('The version prefix must start with "/", hold "{version}" once and not end with "/", %s given.')
+                            ->end()
+                        ->end()
+                        ->arrayNode('deprecated')
+                            ->info('Deprecated versions: their responses get the Deprecation and Sunset headers.')
+                            ->useAttributeAsKey('version')
+                            ->arrayPrototype()
+                                ->children()
+                                    ->scalarNode('since')
+                                        ->info('Date of the deprecation, such as "2026-12-01".')
+                                        ->isRequired()
+                                        ->cannotBeEmpty()
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $date): bool => !self::isDate($date))
+                                            ->thenInvalid('Invalid date %s.')
+                                        ->end()
+                                    ->end()
+                                    ->scalarNode('sunset')
+                                        ->info('Date after which the version may stop answering.')
+                                        ->defaultNull()
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $date): bool => !self::isDate($date))
+                                            ->thenInvalid('Invalid date %s.')
+                                        ->end()
+                                    ->end()
+                                    ->scalarNode('link')
+                                        ->info('Page describing the deprecation and the migration.')
+                                        ->defaultNull()
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('errors')
                     ->info('RFC 9457 problem details, #[Problem] and correlation identifier.')
                     ->canBeDisabled()
@@ -211,6 +259,7 @@ final class OstrelBundle extends AbstractBundle
         // After the DTO routes are collected
         $container->addCompilerPass(new ReservedParametersPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 5);
         $container->addCompilerPass(new PartialUpdatePass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 5);
+        $container->addCompilerPass(new ApiVersionPass());
     }
 
     /**
@@ -218,6 +267,7 @@ final class OstrelBundle extends AbstractBundle
      *     view: array{enabled: bool, formats: non-empty-list<string>},
      *     pagination: array{items_per_page: int, max_items_per_page: int|false, page_parameter: string, items_per_page_parameter: string, cursor_parameter: string},
      *     sorting: array{parameter: string},
+     *     versioning: array{prefix: string, deprecated: array<string, array{since: string, sunset: string|null, link: string|null}>},
      *     errors: array{enabled: bool, paths: list<string>, instance: 'uuid'|'none'},
      *     openapi: array{enabled: bool, path: string|null, info: array{title: string, version: string, description: string|null}},
      * } $config
@@ -232,8 +282,22 @@ final class OstrelBundle extends AbstractBundle
             ->args([
                 abstract_arg('input DTO classes declaring routes'),
                 param('kernel.environment'),
+                $config['versioning']['prefix'],
             ])
             ->tag('routing.loader');
+
+        $container->setParameter(ApiVersionPass::PREFIX_PARAMETER, $config['versioning']['prefix']);
+
+        // Optional integration with Symfony Security (ADR 0024)
+        if (interface_exists(AuthenticationEntryPointInterface::class)) {
+            $services->set('ostrel.security.unauthorized_handler', UnauthorizedHandler::class)
+                ->alias(UnauthorizedHandler::class, 'ostrel.security.unauthorized_handler');
+        }
+        if ([] !== $config['versioning']['deprecated']) {
+            $services->set('ostrel.versioning.deprecation_listener', ApiDeprecationListener::class)
+                ->args([$config['versioning']['deprecated']])
+                ->tag('kernel.event_subscriber');
+        }
 
         $services->set('ostrel.view.format_negotiator', FormatNegotiator::class)
             ->args([array_values(array_unique($config['view']['formats']))]);
@@ -293,6 +357,7 @@ final class OstrelBundle extends AbstractBundle
                 $config['view']['enabled'],
                 service('ostrel.error.scope')->nullOnInvalid(),
                 [],
+                $config['versioning']['deprecated'],
             ])
             ->tag('data_collector', ['id' => 'ostrel'])
             ->tag('kernel.event_subscriber');
@@ -359,6 +424,7 @@ final class OstrelBundle extends AbstractBundle
      *     view: array{enabled: bool, formats: non-empty-list<string>},
      *     pagination: array{items_per_page: int, max_items_per_page: int|false, page_parameter: string, items_per_page_parameter: string, cursor_parameter: string},
      *     sorting: array{parameter: string},
+     *     versioning: array{prefix: string, deprecated: array<string, array{since: string, sunset: string|null, link: string|null}>},
      *     errors: array{enabled: bool},
      *     openapi: array{path: string|null, info: array{title: string, version: string, description: string|null}},
      * } $config
@@ -383,7 +449,8 @@ final class OstrelBundle extends AbstractBundle
                 [],
                 $config['errors']['enabled'],
             ])
-            ->arg('$entities', service('ostrel.view.entity_detector'));
+            ->arg('$entities', service('ostrel.view.entity_detector'))
+            ->arg('$deprecatedVersions', array_map(strval(...), array_keys($config['versioning']['deprecated'])));
 
         $services->set('ostrel.openapi.document', OpenApiDocument::class)
             ->args([
@@ -391,7 +458,7 @@ final class OstrelBundle extends AbstractBundle
                 service('config_cache_factory'),
                 param('kernel.cache_dir'),
                 // The file name changes with the configuration the document depends on
-                hash('xxh128', serialize([$formats, $config['pagination'], $config['sorting'], $config['errors']['enabled'], $config['openapi']['info']])),
+                hash('xxh128', serialize([$formats, $config['pagination'], $config['sorting'], $config['errors']['enabled'], $config['openapi']['info'], $config['versioning']])),
             ]);
 
         $services->set('ostrel.openapi.cache_warmer', OpenApiCacheWarmer::class)
@@ -404,7 +471,7 @@ final class OstrelBundle extends AbstractBundle
 
         if (null !== $config['openapi']['path']) {
             $services->set('ostrel.openapi.route_listener', OpenApiRouteListener::class)
-                ->args([service('ostrel.openapi.document'), $config['openapi']['path']])
+                ->args([service('ostrel.openapi.document'), $config['openapi']['path'], $config['versioning']['prefix']])
                 ->tag('kernel.event_subscriber');
         }
     }
@@ -467,6 +534,27 @@ final class OstrelBundle extends AbstractBundle
         $node = $config[$feature] ?? null;
 
         return !\is_array($node) || false !== ($node['enabled'] ?? true);
+    }
+
+    /**
+     * Whether a date of the "versioning.deprecated" configuration is valid, or absent.
+     */
+    private static function isDate(mixed $date): bool
+    {
+        if (null === $date) {
+            return true;
+        }
+        if (!\is_string($date)) {
+            return false;
+        }
+
+        try {
+            ApiVersioning::date($date);
+        } catch (\Exception) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

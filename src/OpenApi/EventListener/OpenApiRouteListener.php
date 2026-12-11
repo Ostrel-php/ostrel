@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Ostrel\OpenApi\EventListener;
 
 use Ostrel\OpenApi\OpenApiDocument;
+use Ostrel\Routing\ApiVersioning;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -25,9 +26,13 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 final readonly class OpenApiRouteListener implements EventSubscriberInterface
 {
+    /**
+     * @param string $prefix Path prefix of an API version, such as "/v{version}" (ADR 0023)
+     */
     public function __construct(
         private OpenApiDocument $document,
         private string $path,
+        private string $prefix = ApiVersioning::DEFAULT_PREFIX,
     ) {
     }
 
@@ -40,10 +45,22 @@ final readonly class OpenApiRouteListener implements EventSubscriberInterface
     public function onKernelRequest(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || $this->path !== $request->getPathInfo() || !\in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
+        if (!$event->isMainRequest() || !\in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
             return;
         }
 
-        $event->setResponse(new Response($this->document->json(), Response::HTTP_OK, ['Content-Type' => 'application/json']));
+        $path = $request->getPathInfo();
+        $version = null;
+        if ($this->path !== $path) {
+            // The document of a version is served under its prefix: "/v2/openapi.json"
+            [$before, $after] = explode('{version}', $this->prefix, 2);
+            $pattern = '#^'.preg_quote($before, '#').'([A-Za-z0-9._-]+)'.preg_quote($after.$this->path, '#').'$#';
+            if (1 !== preg_match($pattern, $path, $matches) || !\in_array($matches[1], $this->document->versions(), true)) {
+                return;
+            }
+            $version = $matches[1];
+        }
+
+        $event->setResponse(new Response($this->document->json($version), Response::HTTP_OK, ['Content-Type' => 'application/json']));
     }
 }

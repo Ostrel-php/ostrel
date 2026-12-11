@@ -1460,6 +1460,46 @@
                             "parameter": "sort"
                         }
                     },
+                    "versioning": {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "prefix": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "/v{version}",
+                                "description": "Path prefix of the routes of a version."
+                            },
+                            "deprecated": {
+                                "$ref": "#/$defs/types/object_null",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/object_null",
+                                    "properties": {
+                                        "since": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "description": "Date of the deprecation, such as \"2026-12-01\"."
+                                        },
+                                        "sunset": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": null,
+                                            "description": "Date after which the version may stop answering."
+                                        },
+                                        "link": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": null,
+                                            "description": "Page describing the deprecation and the migration."
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "description": "Deprecated versions: their responses get the Deprecation and Sunset headers."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "prefix": "/v{version}",
+                            "deprecated": []
+                        },
+                        "description": "API versions, enabled by #[ApiVersion] (ADR 0023)."
+                    },
                     "errors": {
                         "anyOf": [
                             {

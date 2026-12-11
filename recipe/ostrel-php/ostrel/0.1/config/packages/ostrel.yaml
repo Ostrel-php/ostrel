@@ -35,3 +35,9 @@ ostrel:
 
     # sorting:
     #     parameter: sort
+
+    # versioning:
+    #     # Path prefix of the routes of a version, enabled by #[ApiVersion]
+    #     prefix: /v{version}
+    #     # Deprecated versions, such as '1': { since: '2026-12-01', sunset: '2027-06-30', link: ~ }
+    #     deprecated: {}

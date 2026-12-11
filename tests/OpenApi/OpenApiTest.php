@@ -103,6 +103,38 @@ final class OpenApiTest extends KernelTestCase
         self::assertArrayHasKey('400', self::arrayAt($operation, 'responses'));
     }
 
+    public function testExceptionWhoseStatusCannotBeKnownIsReported(): void
+    {
+        self::bootKernel(['environment' => 'openapi_unknown_status']);
+        $document = self::getContainer()->get('ostrel.openapi.document');
+        self::assertInstanceOf(OpenApiDocument::class, $document);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The status of the exception "Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException", declared in the #[ApiDoc] of "Ostrel\Tests\Fixtures\OpenApi\UnknownStatusController::secret()", cannot be known without building it: set it with #[Problem(status: ...)] on the exception, or under "framework.exceptions".');
+
+        $document->json();
+    }
+
+    public function testUploadedFiles(): void
+    {
+        $operation = self::operation('/library/books/{id}/cover', 'post');
+        $file = ['type' => 'string', 'contentMediaType' => 'application/octet-stream'];
+
+        self::assertSame([
+            'required' => true,
+            'content' => ['multipart/form-data' => [
+                'schema' => [
+                    'type' => 'object',
+                    'properties' => ['cover' => $file, 'scans' => ['type' => 'array', 'items' => $file]],
+                    'required' => ['cover'],
+                ],
+                'encoding' => ['cover' => ['contentType' => 'image/png, image/jpeg']],
+            ]],
+        ], self::at($operation, 'requestBody'));
+        self::assertArrayHasKey('422', self::arrayAt($operation, 'responses'));
+        self::assertArrayNotHasKey('415', self::arrayAt($operation, 'responses'));
+    }
+
     public function testCollectionWithoutPagination(): void
     {
         $operation = self::operation('/library/genres', 'get');

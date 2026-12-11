@@ -25,6 +25,8 @@ use Symfony\Component\Routing\RouteCollection;
  */
 final class DtoRouteLoader extends AttributeRouteControllerLoader
 {
+    use ApiVersionedRoutes;
+
     public const string RESOURCE = 'ostrel.dto_routes';
 
     /**
@@ -33,6 +35,7 @@ final class DtoRouteLoader extends AttributeRouteControllerLoader
     public function __construct(
         private readonly array $dtoClasses = [],
         ?string $env = null,
+        private readonly string $apiVersionPrefix = ApiVersioning::DEFAULT_PREFIX,
     ) {
         parent::__construct($env);
     }
@@ -64,8 +67,8 @@ final class DtoRouteLoader extends AttributeRouteControllerLoader
                 $route->defaults[HttpMethodRoute::DTO_DEFAULT] = $dto->name;
 
                 $this->defaultRouteIndex = $routeIndexes[$handler->name] ?? 0;
-                // The handler declares no route (checked at compilation): its globals are the defaults
-                $this->addRoute($collection, $route, $this->getGlobals($handler), $handler, $handler->getMethod('__invoke'));
+                // The handler declares no route (checked at compilation): its globals are the defaults. The DTO carries #[ApiVersion]
+                $this->addRouteInVersions($collection, $route, $this->getGlobals($handler), $handler, $handler->getMethod('__invoke'), $this->apiVersions($dto, $handler->getMethod('__invoke')));
                 $routeIndexes[$handler->name] = $this->defaultRouteIndex;
             }
         }

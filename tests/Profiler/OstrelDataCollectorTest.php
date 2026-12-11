@@ -124,6 +124,21 @@ final class OstrelDataCollectorTest extends KernelTestCase
         self::assertSame(['cursor' => '2', 'itemsPerPage' => 2, 'next' => true, 'previous' => true], $collection['cursor'] ?? null);
     }
 
+    public function testApiVersion(): void
+    {
+        $route = self::profile('/v1/books/1', environment: 'profiler_versioning')->getRoute();
+
+        self::assertSame('1', $route['version'] ?? null);
+        self::assertSame(['since' => '2026-12-01', 'sunset' => '2027-06-30', 'link' => 'https://example.com/v2'], $route['deprecation'] ?? null);
+        self::assertNull(self::profile('/v2/books/1', environment: 'profiler_versioning')->getRoute()['deprecation'] ?? null);
+
+        $kernel = self::bootKernel(['environment' => 'profiler_versioning']);
+        $token = (string) self::handle($kernel, '/v1/books/1')->headers->get('X-Debug-Token');
+        $text = strip_tags((string) $kernel->handle(Request::create('/_profiler/'.$token.'?panel=ostrel'))->getContent());
+        self::assertStringContainsString('API version', $text);
+        self::assertStringContainsString('since 2026-12-01, sunset on 2027-06-30', $text);
+    }
+
     public function testSortOrder(): void
     {
         self::assertSame(['title' => 'Ascending', 'year' => 'Descending'], self::profile('/lists/sorted?sort=title,-year')->getCollection()['sort'] ?? null);

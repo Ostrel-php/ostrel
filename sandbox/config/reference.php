@@ -379,6 +379,14 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     sorting?: array{
  *         parameter?: scalar|Param|null, // Query parameter holding the sort order, such as "-publishedAt,title". // Default: "sort"
  *     },
+ *     versioning?: array{ // API versions, enabled by #[ApiVersion] (ADR 0023).
+ *         prefix?: scalar|Param|null, // Path prefix of the routes of a version. // Default: "/v{version}"
+ *         deprecated?: array<string, array{ // Default: []
+ *             since?: scalar|Param|null, // Date of the deprecation, such as "2026-12-01".
+ *             sunset?: scalar|Param|null, // Date after which the version may stop answering. // Default: null
+ *             link?: scalar|Param|null, // Page describing the deprecation and the migration. // Default: null
+ *         }>,
+ *     },
  *     errors?: bool|array{ // RFC 9457 problem details, #[Problem] and correlation identifier.
  *         enabled?: bool|Param, // Resolved at compile time // Default: true
  *         paths?: list<scalar|Param|null>,

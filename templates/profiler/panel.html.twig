@@ -82,6 +82,15 @@
                         <tr><th scope="row">Declared on the DTO</th><td><code>{{ route.dto }}</code></td></tr>
                     {% endif %}
                     <tr><th scope="row">{{ route.dto ? 'Handler' : 'Controller' }}</th><td><code>{{ route.controller }}</code></td></tr>
+                    {% if route.version is not null %}
+                        <tr><th scope="row">API version</th><td>{{ route.version }}</td></tr>
+                        {% if route.deprecation %}
+                            <tr>
+                                <th scope="row">Deprecated</th>
+                                <td>since {{ route.deprecation.since }}{% if route.deprecation.sunset %}, sunset on {{ route.deprecation.sunset }}{% endif %}{% if route.deprecation.link %} (<a href="{{ route.deprecation.link }}">migration</a>){% endif %}</td>
+                            </tr>
+                        {% endif %}
+                    {% endif %}
                     {% if route.list %}
                         <tr><th scope="row">Paginated</th><td>{{ route.list.pagination is same as('cursor') ? 'by cursor' : (route.list.pagination ? 'by page number' : 'no') }}</td></tr>
                         {% if route.list.pagination %}
