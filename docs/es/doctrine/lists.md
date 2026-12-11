@@ -1,7 +1,7 @@
 ---
 title: Listas con el bridge
 description: Filtra, ordena y pagina una consulta Doctrine en pocas líneas.
-source_blob: af29e1516fd4
+source_blob: bdc11c859fb5
 ---
 
 Una [ruta de colección](../guides/collections.md) recibe una `Pagination`, un `Sort` y un DTO de filtro. El bridge de Doctrine los aplica a un `QueryBuilder` con dos servicios, `QueryFilter` y `QueryPaginator`, a los que llama el propio controlador:
@@ -168,5 +168,6 @@ Las consultas con un join se paginan por entidades, no por filas: una página de
 
 - La paginación es por número de página. La paginación por cursor no está soportada.
 - Se rechazan las consultas con varias entidades raíz, o cuya entidad raíz tiene un identificador compuesto.
+- La consulta debe seleccionar su entidad raíz, como hace `createQueryBuilder('b')`: se rechaza una consulta que solo selecciona campos.
 
 El diseño se describe en el [ADR 0019](../../adr/0019-doctrine-bridge.md).

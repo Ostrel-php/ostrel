@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Ostrel\Bridge\Doctrine;
 
 use Doctrine\ORM\Query\Expr\OrderBy;
+use Doctrine\ORM\Query\Expr\Select;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
 use Doctrine\ORM\Tools\Pagination\Window;
@@ -45,7 +46,11 @@ final readonly class QueryPaginator
     public function paginate(QueryBuilder $query, Pagination $pagination, ?Sort $sort = null, ?string $map = null, array $sortFields = [], bool $count = true): Page
     {
         $query = clone $query;
-        self::sort($query, $sort ?? new Sort(), $sortFields);
+        $root = RootEntity::of($query);
+        if (!self::selects($query, $root->alias)) {
+            throw new \LogicException(\sprintf('The query must select its root entity "%s" to be paginated.', $root->alias));
+        }
+        self::sort($query, $root, $sort ?? new Sort(), $sortFields);
 
         // Joins may repeat the root entity: limiting the rows would not limit the items
         $paginator = new OffsetPaginator(fetchJoinCollection: [] !== $query->getDQLPart('join'));
@@ -64,10 +69,8 @@ final readonly class QueryPaginator
     /**
      * @param array<string, string> $sortFields
      */
-    private static function sort(QueryBuilder $query, Sort $sort, array $sortFields): void
+    private static function sort(QueryBuilder $query, RootEntity $root, Sort $sort, array $sortFields): void
     {
-        $root = RootEntity::of($query);
-
         $sorted = self::sortedPaths($query);
         foreach ($sort as $field) {
             $path = $sortFields[$field->field] ?? $root->alias.'.'.$field->field;
@@ -79,6 +82,25 @@ final readonly class QueryPaginator
         if (!\in_array($identifier, $sorted, true)) {
             $query->addOrderBy($identifier, \SortDirection::Ascending);
         }
+    }
+
+    /**
+     * Whether the query selects the entity of an alias: the paginator needs its identifier.
+     */
+    private static function selects(QueryBuilder $query, string $alias): bool
+    {
+        $selects = $query->getDQLPart('select');
+        foreach (\is_array($selects) ? $selects : [] as $select) {
+            foreach ($select instanceof Select ? $select->getParts() : [] as $part) {
+                foreach (explode(',', (string) $part) as $expression) {
+                    if ($alias === trim($expression)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

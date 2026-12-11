@@ -167,5 +167,6 @@ Queries with a join are paginated on the entities, not on the rows: a page of 30
 
 - Pagination is by page number. Cursor pagination is not supported.
 - Queries with several root entities, or whose root entity has a composite identifier, are refused.
+- The query must select its root entity, as `createQueryBuilder('b')` does: a query that only selects fields is refused.
 
 The design is described in [ADR 0019](../adr/0019-doctrine-bridge.md).

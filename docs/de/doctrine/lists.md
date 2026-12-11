@@ -1,7 +1,7 @@
 ---
 title: Listen mit der Bridge
 description: Eine Doctrine-Abfrage in wenigen Zeilen filtern, sortieren und paginieren.
-source_blob: af29e1516fd4
+source_blob: bdc11c859fb5
 ---
 
 Eine [Collection-Route](../guides/collections.md) erhält eine `Pagination`, ein `Sort` und ein Filter-DTO. Die Doctrine-Bridge wendet sie mit zwei Services, `QueryFilter` und `QueryPaginator`, die der Controller selbst aufruft, auf einen `QueryBuilder` an:
@@ -168,5 +168,6 @@ Abfragen mit einem Join werden nach Entitäten paginiert, nicht nach Zeilen: Ein
 
 - Paginiert wird nach Seitennummer. Cursor-Paginierung wird nicht unterstützt.
 - Abfragen mit mehreren Wurzelentitäten oder deren Wurzelentität einen zusammengesetzten Bezeichner hat, werden abgelehnt.
+- Die Abfrage muss ihre Wurzelentität auswählen, wie es `createQueryBuilder('b')` tut: Eine Abfrage, die nur Felder auswählt, wird abgelehnt.
 
 Das Design ist in [ADR 0019](../../adr/0019-doctrine-bridge.md) beschrieben.

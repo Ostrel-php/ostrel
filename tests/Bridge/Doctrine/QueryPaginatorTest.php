@@ -133,7 +133,15 @@ final class QueryPaginatorTest extends DoctrineTestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('The query must only select entities to map them');
 
-        $this->paginator->paginate($this->novels()->select('n.id', 'n.title'), new Pagination(), map: NovelView::class);
+        $this->paginator->paginate($this->novels()->addSelect('n.title'), new Pagination(), map: NovelView::class);
+    }
+
+    public function testRootEntityMustBeSelected(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The query must select its root entity "n" to be paginated.');
+
+        $this->paginator->paginate($this->novels()->select('n.id', 'n.title'), new Pagination());
     }
 
     private function novels(): QueryBuilder
