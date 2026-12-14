@@ -1,7 +1,7 @@
 ---
 title: Liste con il bridge
 description: Filtrare, ordinare e paginare una query Doctrine in poche righe.
-source_blob: 0b93e1a7511d
+source_blob: 4a6d5c26068e
 ---
 
 Una [rotta di collezione](../guides/collections.md) riceve una `Pagination`, un `Sort` e un DTO di filtro. Il bridge Doctrine li applica a un `QueryBuilder` con due servizi, `QueryFilter` e `QueryPaginator`, che il controller chiama da sé:
@@ -196,5 +196,6 @@ Rendi ordinabili su una rotta a cursore solo i campi non nullable, compresi l'or
 
 - Le query con più entità radice, o la cui entità radice ha un identificativo composito, vengono rifiutate.
 - Per essere contata o paginata per cursore, la query deve selezionare la sua entità radice, come fa `createQueryBuilder('b')`. Con `count: false`, anche una query che seleziona dei campi o degli oggetti `NEW` viene paginata, a partire da Doctrine ORM 3.8.
+- I filtri di testo confrontano con `LOWER(field) LIKE LOWER(:value)`, con un valore che inizia con `%` per `Contains`: un indice semplice sulla colonna non viene usato, e una tabella grande viene letta per intero. Su PostgreSQL, un indice a trigrammi (`pg_trgm`) su `LOWER(field)` serve questi filtri.
 
 La progettazione è descritta nell'[ADR 0019](../../adr/0019-doctrine-bridge.md) e nell'[ADR 0022](../../adr/0022-cursor-pagination.md).

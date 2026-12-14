@@ -1,7 +1,7 @@
 ---
 title: Errori
 description: Ogni errore restituito come problema RFC 9457, e come dichiarare i propri.
-source_blob: 1563ed4d5c06
+source_blob: 6ebb99e58b85
 ---
 
 Ogni errore di un'API Ostrel viene restituito come problema, il formato della [RFC 9457][rfc9457] (Problem Details for HTTP APIs). Questo vale anche per gli errori di validazione e per le richieste che non corrispondono ad alcuna rotta.
@@ -134,6 +134,8 @@ ostrel:
     errors:
         paths: ['^/api/']
 ```
+
+Le espressioni non sono ancorate: `/api` corrisponde anche a `/docs/api-guide`. Falle iniziare con `^`.
 
 Si usa il percorso anziché la rotta, poiché una richiesta che non corrisponde ad alcuna rotta non ha una rotta. Le altre richieste mantengono le pagine di errore di Symfony.
 

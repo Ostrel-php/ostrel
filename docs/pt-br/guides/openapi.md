@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: O documento OpenAPI 3.1 da sua API, gerado a partir do código.
-source_blob: bc47df971a62
+source_blob: 1ff7a87df3b3
 ---
 
 O Ostrel gera o documento [OpenAPI 3.1][openapi] da sua API a partir do que o código já declara: rotas, payloads, DTOs de saída, restrições de validação, coleções e problemas. Nenhum atributo OpenAPI é necessário.
@@ -31,7 +31,14 @@ ostrel:
             description: Books and authors.
 ```
 
-O caminho não é definido por padrão, para que a superfície da API não seja publicada por acidente. Nenhuma rota precisa ser importada, e o Ostrel não aplica nenhum controle de acesso a ela. O documento é servido em JSON.
+O caminho não é definido por padrão, para que a superfície da API não seja publicada por acidente. O documento é servido em JSON, por uma rota do recurso `ostrel.dto_routes` que toda aplicação Ostrel importa. O Symfony Security se aplica a ela como a qualquer rota: proteja-a com `access_control`.
+
+```yaml
+# config/packages/security.yaml
+security:
+    access_control:
+        - { path: ^/openapi\.json$, roles: ROLE_ADMIN }
+```
 
 Nenhuma interface de documentação vem incluída: qualquer visualizador OpenAPI consegue ler o documento.
 
@@ -124,8 +131,11 @@ public function show(int $id): BookView
 | `tags` | Tags que agrupam a operação | O nome curto do controller ou do DTO |
 | `deprecated` | Se a operação está obsoleta | A tag `@deprecated` do PHPDoc |
 | `problems` | Exceções com que a operação pode responder | Nenhuma |
+| `hidden` | Se a operação é deixada de fora do documento, como uma rota interna ou de administração | `false` |
 
 O status de uma exceção declarada vem de `framework.exceptions`, depois do seu `#[Problem]`, depois da própria exceção quando ela é uma exceção HTTP construída sem argumentos, como `NotFoundHttpException`; `500` quando ela não é uma exceção HTTP. As exceções do Symfony construídas com argumentos, `UnauthorizedHttpException` e `MethodNotAllowedHttpException`, também são conhecidas. Outra exceção HTTP que recebe o seu status no construtor interrompe a construção do documento: declare o seu status com `#[Problem(status: ...)]`.
+
+O documento descreve uma operação por caminho e método. Duas rotas que compartilham ambos, e que diferem apenas pelo host ou pela condição, interrompem a construção do documento: deixe uma de fora com `#[ApiDoc(hidden: true)]`.
 
 ## Processors
 

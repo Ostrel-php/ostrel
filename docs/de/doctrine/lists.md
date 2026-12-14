@@ -1,7 +1,7 @@
 ---
 title: Listen mit der Bridge
 description: Eine Doctrine-Abfrage in wenigen Zeilen filtern, sortieren und paginieren.
-source_blob: 0b93e1a7511d
+source_blob: 4a6d5c26068e
 ---
 
 Eine [Collection-Route](../guides/collections.md) erhält eine `Pagination`, ein `Sort` und ein Filter-DTO. Die Doctrine-Bridge wendet sie mit zwei Services, `QueryFilter` und `QueryPaginator`, die der Controller selbst aufruft, auf einen `QueryBuilder` an:
@@ -196,5 +196,6 @@ Mache auf einer Cursor-Route nur nicht nullbare Felder sortierbar, auch in der S
 
 - Abfragen mit mehreren Wurzelentitäten oder deren Wurzelentität einen zusammengesetzten Bezeichner hat, werden abgelehnt.
 - Um gezählt oder per Cursor paginiert zu werden, muss die Abfrage ihre Wurzelentität auswählen, wie es `createQueryBuilder('b')` tut. Mit `count: false` wird ab Doctrine ORM 3.8 auch eine Abfrage paginiert, die Felder oder `NEW`-Objekte auswählt.
+- Textfilter vergleichen mit `LOWER(field) LIKE LOWER(:value)`, bei `Contains` mit einem führenden `%`: Ein einfacher Index auf der Spalte wird nicht genutzt, und eine große Tabelle wird vollständig gelesen. Unter PostgreSQL bedient ein Trigramm-Index (`pg_trgm`) auf `LOWER(field)` diese Filter.
 
 Das Design ist in [ADR 0019](../../adr/0019-doctrine-bridge.md) und [ADR 0022](../../adr/0022-cursor-pagination.md) beschrieben.

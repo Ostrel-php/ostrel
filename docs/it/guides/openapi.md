@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: Il documento OpenAPI 3.1 della tua API, generato dal codice.
-source_blob: bc47df971a62
+source_blob: 1ff7a87df3b3
 ---
 
 Ostrel genera il documento [OpenAPI 3.1][openapi] della tua API a partire da ciò che il codice dichiara già: rotte, payload, DTO di output, vincoli di validazione, collezioni e problemi. Non serve alcun attributo OpenAPI.
@@ -31,7 +31,14 @@ ostrel:
             description: Books and authors.
 ```
 
-Il percorso non è impostato per impostazione predefinita, così che la superficie dell'API non venga pubblicata per errore. Non occorre importare alcuna rotta, e Ostrel non vi applica alcun controllo di accesso. Il documento viene servito in JSON.
+Il percorso non è impostato per impostazione predefinita, così che la superficie dell'API non venga pubblicata per errore. Il documento viene servito in JSON, da una rotta della risorsa `ostrel.dto_routes` che ogni applicazione Ostrel importa. Symfony Security si applica a questa rotta come a qualsiasi altra: proteggila con `access_control`.
+
+```yaml
+# config/packages/security.yaml
+security:
+    access_control:
+        - { path: ^/openapi\.json$, roles: ROLE_ADMIN }
+```
 
 Non è inclusa alcuna interfaccia di documentazione: qualsiasi visualizzatore OpenAPI può leggere il documento.
 
@@ -124,8 +131,11 @@ public function show(int $id): BookView
 | `tags` | Tag che raggruppano l'operazione | Il nome breve del controller o del DTO |
 | `deprecated` | Se l'operazione è deprecata | Il tag `@deprecated` del PHPDoc |
 | `problems` | Eccezioni con cui l'operazione può rispondere | Nessuna |
+| `hidden` | Se l'operazione viene esclusa dal documento, come una rotta interna o di amministrazione | `false` |
 
 Lo stato di un'eccezione dichiarata proviene da `framework.exceptions`, poi dal suo `#[Problem]`, poi dall'eccezione stessa quando è un'eccezione HTTP costruita senza argomenti, come `NotFoundHttpException`; `500` quando non è un'eccezione HTTP. Anche le eccezioni Symfony costruite con argomenti, `UnauthorizedHttpException` e `MethodNotAllowedHttpException`, sono note. Un'altra eccezione HTTP che riceve il proprio stato nel costruttore interrompe la costruzione del documento: dichiarane lo stato con `#[Problem(status: ...)]`.
+
+Il documento descrive un'operazione per percorso e metodo. Due rotte che condividono entrambi, e che differiscono solo per l'host o per la condizione, interrompono la costruzione del documento: escludine una con `#[ApiDoc(hidden: true)]`.
 
 ## Processor
 

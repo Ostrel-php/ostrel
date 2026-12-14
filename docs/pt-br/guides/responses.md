@@ -1,7 +1,7 @@
 ---
 title: Respostas e formatos
 description: Como o Ostrel transforma o valor retornado por um controller em uma resposta.
-source_blob: e4bc62156ea6
+source_blob: a01d8f3e4d36
 ---
 
 Em uma rota do Ostrel, o controller retorna um valor e o Ostrel o serializa, no formato pedido pelo cliente. Esta página descreve as regras. Elas se aplicam às rotas declaradas com um atributo do Ostrel, em um controller ou em um DTO; uma rota declarada apenas com o atributo `#[Route]` do Symfony não é alterada.
@@ -38,11 +38,22 @@ curl -H 'Accept: application/xml' https://api.example.com/books/1
 - Sem um cabeçalho `Accept`, a resposta é em JSON.
 - Quando o cliente aceita vários formatos com a mesma qualidade, a ordem de `ostrel.view.formats` decide.
 - A resposta carrega o media type pedido pelo cliente, como `text/xml`, ou o padrão quando o cliente enviou um curinga.
-- Quando nenhum formato ativado é aceitável, a resposta é um problema `406 Not Acceptable`. Ele é enviado antes de o controller ser executado, então nada é alterado.
+- Quando nenhum formato ativado é aceitável, a resposta é um problema `406 Not Acceptable`. Ele é enviado antes de o controller ser executado, então nada é alterado. As credenciais verificadas pelo firewall, como `access_control`, vêm primeiro: um cliente sem elas recebe um `401`. `#[IsGranted]` é verificado depois, com o controller, portanto após o `406`.
 - Um formato fixado pela rota, com o argumento `format`, tem precedência.
 - As respostas negociadas carregam um cabeçalho `Vary: Accept`.
+- Um controller que não declara nada a serializar, com um tipo de retorno `Response`, `void`, `never` ou `null`, não é negociado: um `DELETE` que responde `204` aceita qualquer cabeçalho `Accept`.
 
-Para servir apenas JSON:
+Uma rota que envia outro formato, como uma exportação CSV, retorna uma `Response` e fixa o seu formato, o que também dá o formato dos seus erros:
+
+```php
+#[Get('/books/export', format: 'csv')]
+public function export(): Response
+{
+    return new Response($csv, 200, ['Content-Type' => 'text/csv']);
+}
+```
+
+Os navegadores enviam `application/xml` com uma qualidade maior que `*/*`: uma página aberta em um navegador recebe XML. Para servir apenas JSON:
 
 ```yaml
 # config/packages/ostrel.yaml
@@ -54,6 +65,8 @@ ostrel:
 O JSON é escrito sem escapar as barras e os caracteres Unicode: `/books` e `é` permanecem como estão, em vez de `\/books` e `\u00e9`.
 
 Os payloads das requisições são decodificados por `#[MapRequestPayload]` de acordo com o seu `Content-Type`, em JSON ou XML.
+
+O formato não participa do roteamento: duas rotas no mesmo caminho, como uma página HTML e uma rota da API, não podem ser distinguidas pelo cabeçalho `Accept`. A primeira declarada responde. Sirva a API sob o seu próprio caminho, como `/api` ou um [prefixo de versão](versioning.md).
 
 ## DTOs de saída
 

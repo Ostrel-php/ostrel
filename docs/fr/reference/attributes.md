@@ -1,7 +1,7 @@
 ---
 title: Attributs et classes
 description: Tous les attributs d'Ostrel, avec leurs arguments, et les classes qu'un controller reçoit ou retourne.
-source_blob: dafee6505748
+source_blob: da1f57c4bf91
 ---
 
 ## Attributs de route
@@ -66,6 +66,7 @@ Sur une méthode de controller, une classe de controller ou un DTO qui déclare 
 | `tags` | `?list<string>` | Le nom court du controller ou du DTO |
 | `deprecated` | `?bool` | Le tag `@deprecated` de la PHPDoc |
 | `problems` | `list<class-string<Throwable>>` | `[]` |
+| `hidden` | `?bool` | `false` : l'opération est décrite |
 
 Voir [OpenAPI](../guides/openapi.md).
 

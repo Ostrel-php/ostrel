@@ -1,7 +1,7 @@
 ---
 title: Fehler
 description: Jeder Fehler als Problem nach RFC 9457 beantwortet, und wie du eigene deklarierst.
-source_blob: 1563ed4d5c06
+source_blob: 6ebb99e58b85
 ---
 
 Jeder Fehler einer Ostrel-API wird als Problem beantwortet, im Format von [RFC 9457][rfc9457] (Problem Details for HTTP APIs). Das gilt auch für Validierungsfehler und Anfragen, auf die keine Route passt.
@@ -134,6 +134,8 @@ ostrel:
     errors:
         paths: ['^/api/']
 ```
+
+Die Ausdrücke sind nicht verankert: `/api` passt auch auf `/docs/api-guide`. Beginne sie mit `^`.
 
 Es wird der Pfad statt der Route verwendet, da eine Anfrage, auf die keine Route passt, keine Route hat. Die übrigen Anfragen behalten die Fehlerseiten von Symfony.
 

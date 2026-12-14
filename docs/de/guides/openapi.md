@@ -1,7 +1,7 @@
 ---
 title: OpenAPI
 description: Das OpenAPI-3.1-Dokument deiner API, aus dem Code generiert.
-source_blob: bc47df971a62
+source_blob: 1ff7a87df3b3
 ---
 
 Ostrel generiert das [OpenAPI 3.1][openapi]-Dokument deiner API aus dem, was der Code bereits deklariert: Routen, Payloads, Ausgabe-DTOs, Validierungs-Constraints, Collections und Probleme. Es ist kein OpenAPI-Attribut nötig.
@@ -31,7 +31,14 @@ ostrel:
             description: Books and authors.
 ```
 
-Der Pfad ist standardmäßig nicht gesetzt, damit die Oberfläche der API nicht versehentlich veröffentlicht wird. Es muss keine Route importiert werden, und Ostrel wendet keine Zugriffskontrolle darauf an. Das Dokument wird in JSON ausgeliefert.
+Der Pfad ist standardmäßig nicht gesetzt, damit die Oberfläche der API nicht versehentlich veröffentlicht wird. Das Dokument wird in JSON ausgeliefert, von einer Route der Ressource `ostrel.dto_routes`, die jede Ostrel-Anwendung importiert. Symfony Security gilt für sie wie für jede Route: Schütze sie mit `access_control`.
+
+```yaml
+# config/packages/security.yaml
+security:
+    access_control:
+        - { path: ^/openapi\.json$, roles: ROLE_ADMIN }
+```
 
 Es ist keine Dokumentationsoberfläche enthalten: Jeder OpenAPI-Viewer kann das Dokument lesen.
 
@@ -124,8 +131,11 @@ public function show(int $id): BookView
 | `tags` | Tags, die die Operation gruppieren | Der Kurzname des Controllers oder DTOs |
 | `deprecated` | Ob die Operation veraltet ist | Das Tag `@deprecated` des PHPDoc |
 | `problems` | Exceptions, mit denen die Operation antworten kann | Keine |
+| `hidden` | Ob die Operation aus dem Dokument weggelassen wird, etwa eine interne oder Administrationsroute | `false` |
 
 Der Status einer deklarierten Exception stammt aus `framework.exceptions`, dann aus ihrem `#[Problem]`, dann aus der Exception selbst, wenn sie eine ohne Argumente erzeugte HTTP-Exception ist, etwa `NotFoundHttpException`; `500`, wenn sie keine HTTP-Exception ist. Die mit Argumenten erzeugten Symfony-Exceptions `UnauthorizedHttpException` und `MethodNotAllowedHttpException` sind ebenfalls bekannt. Eine andere HTTP-Exception, die ihren Status in ihrem Konstruktor erhält, bricht die Erstellung des Dokuments ab: Deklariere ihren Status mit `#[Problem(status: ...)]`.
+
+Das Dokument beschreibt eine Operation pro Pfad und Methode. Zwei Routen, die beide teilen und sich nur durch ihren Host oder ihre Bedingung unterscheiden, brechen die Erstellung des Dokuments ab: Lass eine mit `#[ApiDoc(hidden: true)]` weg.
 
 ## Prozessoren
 

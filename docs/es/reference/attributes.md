@@ -1,7 +1,7 @@
 ---
 title: Atributos y clases
 description: Todos los atributos de Ostrel, con sus argumentos, y las clases que un controlador recibe o devuelve.
-source_blob: dafee6505748
+source_blob: da1f57c4bf91
 ---
 
 ## Atributos de ruta
@@ -66,6 +66,7 @@ En un método de controlador, una clase de controlador o un DTO que declara ruta
 | `tags` | `?list<string>` | El nombre corto del controlador o del DTO |
 | `deprecated` | `?bool` | La etiqueta `@deprecated` del PHPDoc |
 | `problems` | `list<class-string<Throwable>>` | `[]` |
+| `hidden` | `?bool` | `false`: la operación se describe |
 
 Consulta [OpenAPI](../guides/openapi.md).
 

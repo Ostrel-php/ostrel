@@ -1,7 +1,7 @@
 ---
 title: Coleções
 description: "Pagine, ordene e filtre listas com #[GetList]."
-source_blob: b80b4cccefa0
+source_blob: 7d28ef38f8c6
 ---
 
 Uma rota que retorna uma lista é declarada com `#[GetList]`. Ela é paginada por padrão e pode ser ordenada e filtrada pelo cliente.
@@ -223,7 +223,7 @@ GET /books?author=Frank%20Herbert&publishedAfter=1960
 - Parâmetros desconhecidos são ignorados.
 - O valor padrão, `= new BookFilter()`, fornece um filtro ao controller mesmo quando a query string está vazia.
 
-Os parâmetros de paginação e de ordenação são reservados: um filtro não pode ter uma propriedade `page`, `itemsPerPage` ou `sort`, nem `cursor` em uma rota por cursor, nem com os nomes que você configurou. Isso é verificado na compilação do container, para os controllers registrados como serviços e para os handlers.
+Os parâmetros de paginação e de ordenação são reservados: um filtro não pode ter uma propriedade `page`, `itemsPerPage` ou `sort`, nem `cursor` em uma rota por cursor, nem com os nomes que você configurou. Isso é verificado na compilação do container, para os controllers registrados como serviços e para os handlers, com os nomes dados por `#[SerializedName]`. Um name converter do serializer, como snake case, não é levado em conta.
 
 ## Em um DTO
 

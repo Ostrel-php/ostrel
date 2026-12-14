@@ -1,7 +1,7 @@
 ---
 title: Versioni dell'API
 description: Servire più versioni di un'API, ciascuna con il proprio documento OpenAPI, e deprecare quelle vecchie.
-source_blob: 7349aac737d8
+source_blob: f6f469dd1ac0
 ---
 
 Una modifica che rompe la compatibilità richiede una nuova versione dell'API, servita accanto alla precedente finché i suoi client non migrano. `#[ApiVersion]` inserisce delle rotte in una versione: il loro percorso riceve il prefisso della versione, e ogni versione riceve il proprio documento OpenAPI.
@@ -114,7 +114,7 @@ Link: <https://example.com/migrate-to-v2>; rel="deprecation"
 - `Sunset` ([RFC 8594][rfc8594]) indica la data dopo la quale la versione potrebbe smettere di rispondere. È facoltativo, come `link`.
 - Le operazioni della versione sono contrassegnate come `deprecated` nel suo documento OpenAPI.
 
-Metti le versioni tra virgolette in YAML: senza virgolette, `2.1` verrebbe letto come un numero. Le date vengono verificate quando la configurazione viene caricata.
+Metti le versioni tra virgolette in YAML: senza virgolette, `2.1` verrebbe letto come un numero. Le date sono fisse, come `YYYY-MM-DD` o RFC 3339 (`2026-12-01T00:00:00+00:00`), e vengono verificate quando la configurazione viene caricata: una data relativa come `now` viene rifiutata.
 
 La progettazione è descritta nell'[ADR 0023](../../adr/0023-api-versioning.md).
 
