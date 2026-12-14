@@ -143,6 +143,30 @@ final class QueryPaginatorCursorTest extends DoctrineTestCase
         $this->paginator->paginateByCursor($this->novels(), new CursorPagination($tampered, 2));
     }
 
+    public function testOpenTransactionStaysUsableAfterARefusedPosition(): void
+    {
+        $page = $this->paginator->paginateByCursor($this->novels(), new CursorPagination(itemsPerPage: 2));
+        self::assertNotNull($page->next);
+        /** @var array{order: string, position: string} $cursor */
+        $cursor = json_decode(base64_decode(strtr($page->next, '-_', '+/')), true);
+        /** @var array<string, scalar> $position */
+        $position = json_decode(base64_decode(strtr($cursor['position'], '-_', '+/')), true);
+        $tampered = self::encode(['order' => $cursor['order'], 'position' => rtrim(strtr(base64_encode((string) json_encode(array_map(static fn (mixed $value): mixed => \is_int($value) ? 'abc' : $value, $position))), '+/', '-_'), '=')]);
+
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            try {
+                $this->paginator->paginateByCursor($this->novels(), new CursorPagination($tampered, 2));
+                self::fail('The tampered cursor must be refused.');
+            } catch (BadRequestHttpException) {
+            }
+            self::assertSame(1, $connection->fetchOne('SELECT 1'));
+        } finally {
+            $connection->rollBack();
+        }
+    }
+
     public function testRootEntityMustBeSelected(): void
     {
         $this->expectException(\LogicException::class);

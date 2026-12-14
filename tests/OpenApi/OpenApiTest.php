@@ -138,6 +138,23 @@ final class OpenApiTest extends KernelTestCase
         self::assertArrayHasKey('405', self::arrayAt($operation, 'responses'));
     }
 
+    public function testHiddenOperationIsLeftOut(): void
+    {
+        self::assertArrayNotHasKey('/library/internal', self::arrayAt(self::document(), 'paths'));
+    }
+
+    public function testRoutesSharingAPathAndAMethodAreReported(): void
+    {
+        self::bootKernel(['environment' => 'openapi_duplicate']);
+        $document = self::getContainer()->get('ostrel.openapi.document');
+        self::assertInstanceOf(OpenApiDocument::class, $document);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The routes "shelf_public" and "shelf_internal" share the path "/shelf" and the method GET: the OpenAPI document can only describe one of them. Leave one out with #[ApiDoc(hidden: true)].');
+
+        $document->json();
+    }
+
     public function testCollectionWithoutPagination(): void
     {
         $operation = self::operation('/library/genres', 'get');

@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-11
 - **Amended:** 2026-12-11 (every versioned name gets the version suffix, after the code review)
+- **Amended:** 2026-12-14 (fixed dates only)
 
 ## Context
 
@@ -66,7 +67,7 @@ ostrel:
 - Every response of a route of the version gets the `Deprecation` header ([RFC 9745][rfc9745]), with the date as `@` followed by its Unix timestamp, and the `Sunset` header ([RFC 8594][rfc8594]) as an HTTP date when `sunset` is set.
 - `link` adds `Link: <...>; rel="deprecation"`.
 - Its operations are marked `deprecated` in the OpenAPI document of the version.
-- Dates are checked when the configuration is loaded. Routes are only known when the router is warmed up: a deprecated version that no route declares is not reported.
+- Dates are fixed, as `YYYY-MM-DD` or RFC 3339, and checked when the configuration is loaded: a relative date such as `now` would change the headers on every request. Routes are only known when the router is warmed up: a deprecated version that no route declares is not reported.
 
 ### Profiler and maker
 

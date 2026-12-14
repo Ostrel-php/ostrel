@@ -37,11 +37,22 @@ curl -H 'Accept: application/xml' https://api.example.com/books/1
 - Without an `Accept` header, the response is in JSON.
 - When the client accepts several formats with the same quality, the order of `ostrel.view.formats` decides.
 - The response carries the media type asked by the client, such as `text/xml`, or the standard one when the client sent a wildcard.
-- When no enabled format is acceptable, the response is a `406 Not Acceptable` problem. It is sent before the controller runs, so nothing is changed.
+- When no enabled format is acceptable, the response is a `406 Not Acceptable` problem. It is sent before the controller runs, so nothing is changed. Credentials checked by the firewall, such as `access_control`, come first: a client without them gets a `401`. `#[IsGranted]` is checked later, with the controller, so after the `406`.
 - A format fixed by the route, with the `format` argument, takes precedence.
 - Negotiated responses carry a `Vary: Accept` header.
+- A controller declaring nothing to serialize, with a `Response`, `void`, `never` or `null` return type, is not negotiated: a `DELETE` answering `204` accepts any `Accept` header.
 
-To serve JSON only:
+A route sending another format, such as a CSV export, returns a `Response` and fixes its format, which also gives the format of its errors:
+
+```php
+#[Get('/books/export', format: 'csv')]
+public function export(): Response
+{
+    return new Response($csv, 200, ['Content-Type' => 'text/csv']);
+}
+```
+
+Browsers send `application/xml` with a higher quality than `*/*`: a page opened in a browser gets XML. To serve JSON only:
 
 ```yaml
 # config/packages/ostrel.yaml
@@ -53,6 +64,8 @@ ostrel:
 JSON is written without escaping slashes and Unicode characters: `/books` and `é` stay as they are, instead of `\/books` and `\u00e9`.
 
 Request payloads are decoded by `#[MapRequestPayload]` according to their `Content-Type`, in JSON or XML.
+
+The format does not take part in routing: two routes on the same path, such as an HTML page and an API route, cannot be told apart by the `Accept` header. The first one declared answers. Serve the API under its own path, such as `/api` or a [version prefix](versioning.md).
 
 ## Output DTOs
 

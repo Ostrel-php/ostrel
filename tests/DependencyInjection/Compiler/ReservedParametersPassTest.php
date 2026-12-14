@@ -18,6 +18,7 @@ use Ostrel\Tests\Fixtures\ReservedParameters\KeyedFilterController;
 use Ostrel\Tests\Fixtures\ReservedParameters\PageFilterController;
 use Ostrel\Tests\Fixtures\ReservedParameters\ReservedDto;
 use Ostrel\Tests\Fixtures\ReservedParameters\ReservedFilterController;
+use Ostrel\Tests\Fixtures\ReservedParameters\SerializedNameFilterController;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
@@ -49,6 +50,17 @@ final class ReservedParametersPassTest extends TestCase
         $this->expectExceptionMessage('declares "author"');
 
         (new ReservedParametersPass())->process($container);
+    }
+
+    /**
+     * "page" is read from the query string; "sort" is renamed "p", so it does not conflict.
+     */
+    public function testSerializedNamesAreChecked(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('declares "page", reserved for pagination and sorting');
+
+        (new ReservedParametersPass())->process(self::container(controller: SerializedNameFilterController::class));
     }
 
     public function testCursorIsReservedOnCursorRoutes(): void

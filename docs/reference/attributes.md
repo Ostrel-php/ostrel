@@ -65,6 +65,7 @@ On a controller method, a controller class or a DTO declaring routes, completes 
 | `tags` | `?list<string>` | The short name of the controller or DTO |
 | `deprecated` | `?bool` | The `@deprecated` tag of the PHPDoc |
 | `problems` | `list<class-string<Throwable>>` | `[]` |
+| `hidden` | `?bool` | `false`: the operation is described |
 
 See [OpenAPI](../guides/openapi.md).
 

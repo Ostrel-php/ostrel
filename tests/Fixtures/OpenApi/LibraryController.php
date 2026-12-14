@@ -112,6 +112,13 @@ final class LibraryController
         return new LibraryBook('Dune', 1965, LibraryFormat::Paperback);
     }
 
+    #[Get('/library/internal', name: 'library_internal')]
+    #[ApiDoc(hidden: true)]
+    public function internal(): LibraryBook
+    {
+        return new LibraryBook('Dune', 1965, LibraryFormat::Paperback);
+    }
+
     /**
      * @return CursorPage<LibraryBook>
      */

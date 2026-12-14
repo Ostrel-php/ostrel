@@ -16,6 +16,7 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 /**
  * Checks that the filter DTOs of #[GetList] routes do not declare the query
@@ -118,9 +119,16 @@ final class ReservedParametersPass implements CompilerPassInterface
      */
     private static function checkClass(\ReflectionClass $class, array $reserved, string $usage): void
     {
-        $names = array_map(static fn (\ReflectionProperty $property): string => $property->name, $class->getProperties(\ReflectionProperty::IS_PUBLIC));
+        $names = [];
+        foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+            // The query string is read by the serializer: #[SerializedName] gives the parameter name
+            $serialized = array_map(static fn (\ReflectionAttribute $attribute): string => $attribute->newInstance()->serializedName, $property->getAttributes(SerializedName::class));
+            $names = [...$names, ...([] !== $serialized ? $serialized : [$property->name])];
+        }
         foreach ($class->getConstructor()?->getParameters() ?? [] as $parameter) {
-            $names[] = $parameter->name;
+            if (!$parameter->isPromoted()) {
+                $names[] = $parameter->name;
+            }
         }
 
         if ([] !== $conflicts = array_values(array_unique(array_intersect($names, $reserved)))) {

@@ -129,6 +129,8 @@ final readonly class DocumentFactory
 
         $routes = $this->router->getRouteCollection();
         $paths = [];
+        // Name of the route describing each path and method
+        $owners = [];
         $partial = [];
         foreach ($routes->all() as $name => $route) {
             if (!\array_key_exists(HttpMethodRoute::STATUS_DEFAULT, $route->getDefaults()) || null === $method = self::controller($route)) {
@@ -139,11 +141,21 @@ final readonly class DocumentFactory
                 continue;
             }
 
+            $dto = self::dto($route);
+            if (true === self::apiDoc(null !== $dto ? [$dto, $method->getDeclaringClass(), $method] : [$method->getDeclaringClass(), $method])->hidden) {
+                continue;
+            }
+
             $operation = $this->operation($name, $route, $method, $context);
             if (\in_array($routeVersion, $this->deprecatedVersions, true)) {
                 $operation['deprecated'] = true;
             }
             foreach ($route->getMethods() as $httpMethod) {
+                // Routes differing by their host or condition only: the document can describe one operation per path and method
+                if (null !== $other = $owners[$route->getPath()][$httpMethod] ?? null) {
+                    throw new \LogicException(\sprintf('The routes "%s" and "%s" share the path "%s" and the method %s: the OpenAPI document can only describe one of them. Leave one out with #[ApiDoc(hidden: true)].', $other, $name, $route->getPath(), $httpMethod));
+                }
+                $owners[$route->getPath()][$httpMethod] = $name;
                 $paths[$route->getPath()][strtolower($httpMethod)] = $operation;
             }
             if (self::isPartial($route) && null !== $payload = self::payload($method)) {
@@ -178,7 +190,7 @@ final readonly class DocumentFactory
     {
         $schemas = $context->schemas;
         $defaults = $route->getDefaults();
-        $dto = \is_string($defaults[HttpMethodRoute::DTO_DEFAULT] ?? null) && class_exists($defaults[HttpMethodRoute::DTO_DEFAULT]) ? new \ReflectionClass($defaults[HttpMethodRoute::DTO_DEFAULT]) : null;
+        $dto = self::dto($route);
         $schemas->read($method->class);
         if (null !== $dto) {
             $schemas->read($dto->name);
@@ -719,7 +731,7 @@ final readonly class DocumentFactory
      */
     private static function apiDoc(array $sources): ApiDoc
     {
-        $merged = ['summary' => null, 'description' => null, 'tags' => null, 'deprecated' => null];
+        $merged = ['summary' => null, 'description' => null, 'tags' => null, 'deprecated' => null, 'hidden' => null];
         $problems = [];
 
         foreach ($sources as $source) {
@@ -743,7 +755,20 @@ final readonly class DocumentFactory
             $tags,
             \is_bool($merged['deprecated']) ? $merged['deprecated'] : null,
             array_values(array_unique($problems)),
+            \is_bool($merged['hidden']) ? $merged['hidden'] : null,
         );
+    }
+
+    /**
+     * The input DTO declaring the route, if any (ADR 0008).
+     *
+     * @return \ReflectionClass<object>|null
+     */
+    private static function dto(Route $route): ?\ReflectionClass
+    {
+        $dto = $route->getDefault(HttpMethodRoute::DTO_DEFAULT);
+
+        return \is_string($dto) && class_exists($dto) ? new \ReflectionClass($dto) : null;
     }
 
     private static function controller(Route $route): ?\ReflectionMethod

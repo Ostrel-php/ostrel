@@ -12,6 +12,7 @@ namespace Ostrel\Tests\Routing;
 
 use Ostrel\Attribute\ApiVersion;
 use Ostrel\OstrelBundle;
+use Ostrel\Routing\ApiVersioning;
 use Ostrel\Tests\Fixtures\Versioning\BookV1Controller;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -50,6 +51,8 @@ final class ApiVersionTest extends KernelTestCase
             'genres_v2.fr' => '/v2/genres-fr',
             'health' => '/health',
             'notes_create_v2' => '/v2/notes',
+            'ostrel_openapi' => '/openapi.json',
+            'ostrel_openapi_version' => '/v{version}/openapi.json',
         ], $paths);
     }
 
@@ -131,6 +134,9 @@ final class ApiVersionTest extends KernelTestCase
         yield 'prefix without version' => [['prefix' => '/api'], 'The version prefix must start with "/", hold "{version}" once'];
         yield 'relative prefix' => [['prefix' => 'v{version}'], 'The version prefix must start with "/"'];
         yield 'invalid date' => [['deprecated' => ['1' => ['since' => 'someday']]], 'Invalid date "someday"'];
+        yield 'relative date' => [['deprecated' => ['1' => ['since' => 'now']]], 'Invalid date "now"'];
+        yield 'relative sunset' => [['deprecated' => ['1' => ['since' => '2026-12-01', 'sunset' => '+1 month']]], 'Invalid date "+1 month"'];
+        yield 'impossible date' => [['deprecated' => ['1' => ['since' => '2026-02-31']]], 'Invalid date "2026-02-31"'];
         yield 'missing date' => [['deprecated' => ['1' => ['sunset' => '2027-01-01']]], 'The child config "since" under "ostrel.versioning.deprecated.1" must be configured'];
     }
 
@@ -148,6 +154,11 @@ final class ApiVersionTest extends KernelTestCase
         $configuration = $extension->getConfiguration([], new ContainerBuilder());
         self::assertNotNull($configuration);
         new Processor()->processConfiguration($configuration, [['versioning' => $versioning]]);
+    }
+
+    public function testDateWithATimeIsAccepted(): void
+    {
+        self::assertSame('2026-12-01T12:00:00+00:00', ApiVersioning::date('2026-12-01T14:00:00+02:00')->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
     }
 
     public function testInvalidVersionIsRejected(): void

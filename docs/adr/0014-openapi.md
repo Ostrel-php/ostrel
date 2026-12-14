@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-09
 - **Amended:** 2026-12-11 (uploaded files, exceptions whose status cannot be known, one document per API version)
+- **Amended:** 2026-12-14 (served by a route, hidden operations, routes sharing a path and a method, after an external review)
 
 ## Context
 
@@ -27,7 +28,7 @@ The document declares **OpenAPI 3.1** (`3.1.2`), whose schemas are JSON Schema 2
 
 - The document is built at cache warmup and stored in the cache directory: requests never build it. In debug mode, it is rebuilt when a route or a described class changes.
 - `ostrel:openapi:dump` writes it to the standard output or a file, for CI, exports and client generation. It writes JSON, or YAML when `symfony/yaml` is installed: an optional integration, constrained by `conflict` like Monolog.
-- It is served when `ostrel.openapi.path` is set (for example `/openapi.json`), by a listener running before the router: no route has to be imported. It is disabled by default, so that the surface of the API is not published by accident.
+- It is served when `ostrel.openapi.path` is set (for example `/openapi.json`), by a route of the `ostrel.dto_routes` resource, which every Ostrel application imports. It is disabled by default, so that the surface of the API is not published by accident. Being a route, it is protected by Symfony Security like any other (`access_control`); the listener running before the router, first chosen, escaped the firewall.
 - The `info` object (title, version, description) is configured under `ostrel.openapi.info`.
 - No documentation UI is bundled; any OpenAPI viewer can read the document.
 
@@ -77,6 +78,8 @@ Constraints without a JSON Schema equivalent (`Callback`, `Expression`, `Time`, 
   ```
 
 - With API versions ([ADR 0023](0023-api-versioning.md)), a document is built per version.
+- `#[ApiDoc(hidden: true)]` leaves an operation out of the document, such as an internal route.
+- The document describes one operation per path and method. Two routes sharing both, differing by their host or condition only, stop the build of the document with a message, rather than one replacing the other silently.
 - Services implementing `OpenApiProcessorInterface`, autoconfigured, receive the final document and may change it (`securitySchemes`, `servers`, examples, extra routes), in the order of their tag priority. Empty JSON objects are `\stdClass` instances in the document they receive.
 
 ## Consequences

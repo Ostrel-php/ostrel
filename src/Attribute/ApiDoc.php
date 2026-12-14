@@ -25,6 +25,7 @@ final readonly class ApiDoc
      * @param list<string>|null              $tags        Tags grouping the operation, the short name of the controller or DTO when null
      * @param bool|null                      $deprecated  Whether the operation is deprecated, from the "@deprecated" PHPDoc tag when null
      * @param list<class-string<\Throwable>> $problems    Exceptions the operation may answer with, described from their #[Problem]
+     * @param bool|null                      $hidden      Whether the operation is left out of the document, such as an internal route
      */
     public function __construct(
         public ?string $summary = null,
@@ -32,6 +33,7 @@ final readonly class ApiDoc
         public ?array $tags = null,
         public ?bool $deprecated = null,
         public array $problems = [],
+        public ?bool $hidden = null,
     ) {
     }
 }

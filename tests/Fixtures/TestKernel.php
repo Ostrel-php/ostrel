@@ -156,7 +156,10 @@ final class TestKernel extends Kernel
                     'entry_point' => 'ostrel.security.unauthorized_handler',
                     'access_token' => ['token_handler' => Security\TokenHandler::class, 'failure_handler' => 'ostrel.security.unauthorized_handler'],
                 ]],
+                // Checked by the firewall, before the format negotiation; #[IsGranted] comes after it
+                'access_control' => [['path' => '^/(secured|openapi)', 'roles' => 'ROLE_USER']],
             ]);
+            $container->extension('ostrel', ['openapi' => ['path' => '/openapi.json']]);
             $container->services()->set(Security\TokenHandler::class);
         }
 
@@ -214,6 +217,7 @@ final class TestKernel extends Kernel
         // The OpenAPI tests describe their own controllers
         $routes->import(__DIR__.match (true) {
             'openapi_unknown_status' === $this->environment => '/OpenApi/UnknownStatusController.php',
+            'openapi_duplicate' === $this->environment => '/OpenApi/DuplicateController.php',
             str_starts_with($this->environment, 'openapi') => '/OpenApi/LibraryController.php',
             default => '/Controller/',
         }, 'attribute');

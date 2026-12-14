@@ -35,6 +35,25 @@ final class UnauthorizedHandlerTest extends KernelTestCase
         self::assertSame('Invalid credentials.', self::problem($response)['detail']);
     }
 
+    /**
+     * The negotiation runs after the firewall.
+     */
+    public function testMissingTokenComesBeforeAnUnacceptableFormat(): void
+    {
+        $response = self::request(null, 'text/html');
+
+        self::assertSame(401, $response->getStatusCode());
+        self::assertSame('application/problem+json', $response->headers->get('Content-Type'));
+    }
+
+    public function testOpenApiDocumentIsProtectedByAccessControl(): void
+    {
+        $kernel = self::bootKernel(['environment' => 'security', 'debug' => false]);
+
+        self::assertSame(401, $kernel->handle(Request::create('/openapi.json'))->getStatusCode());
+        self::assertSame(200, $kernel->handle(Request::create('/openapi.json', server: ['HTTP_AUTHORIZATION' => 'Bearer valid']))->getStatusCode());
+    }
+
     public function testValidTokenPasses(): void
     {
         self::assertSame(200, self::request('valid')->getStatusCode());

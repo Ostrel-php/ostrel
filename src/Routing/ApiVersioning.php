@@ -45,6 +45,15 @@ final class ApiVersioning
      */
     public static function date(string $date): \DateTimeImmutable
     {
-        return new \DateTimeImmutable($date, new \DateTimeZone('UTC'));
+        // A fixed date only: "now" or "+1 month" would change the headers on every request
+        foreach (['!Y-m-d', \DateTimeInterface::RFC3339] as $format) {
+            $parsed = \DateTimeImmutable::createFromFormat($format, $date, new \DateTimeZone('UTC'));
+            $errors = \DateTimeImmutable::getLastErrors();
+            if (false !== $parsed && (false === $errors || 0 === $errors['warning_count'] + $errors['error_count'])) {
+                return $parsed;
+            }
+        }
+
+        throw new \InvalidArgumentException(\sprintf('Invalid date "%s": use the "YYYY-MM-DD" format, or RFC 3339.', $date));
     }
 }

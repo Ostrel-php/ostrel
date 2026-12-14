@@ -195,5 +195,6 @@ Only make non-nullable fields sortable on a cursor route, including the default 
 
 - Queries with several root entities, or whose root entity has a composite identifier, are refused.
 - To be counted or paginated by cursor, the query must select its root entity, as `createQueryBuilder('b')` does. With `count: false`, a query selecting fields or `NEW` objects is paginated too, from Doctrine ORM 3.8.
+- Text filters compare with `LOWER(field) LIKE LOWER(:value)`, starting with `%` for `Contains`: a plain index on the column is not used, and a large table is read in full. On PostgreSQL, a trigram index (`pg_trgm`) on `LOWER(field)` serves these filters.
 
 The design is described in [ADR 0019](../adr/0019-doctrine-bridge.md) and [ADR 0022](../adr/0022-cursor-pagination.md).

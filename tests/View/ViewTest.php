@@ -117,6 +117,15 @@ final class ViewTest extends KernelTestCase
         self::request('GET', '/view/book', $accept);
     }
 
+    /**
+     * Nothing to serialize: any Accept header is fine, such as for a CSV export.
+     */
+    public function testRouteReturningNoValueIsNotNegotiated(): void
+    {
+        self::assertSame('raw', self::request('GET', '/view/response', 'text/csv')->getContent());
+        self::assertSame(204, self::request('DELETE', '/view/books/1', 'text/html')->getStatusCode());
+    }
+
     public function testFormatFixedByTheRouteIsNotNegotiated(): void
     {
         $response = self::request('GET', '/view/fixed-format', 'application/json');

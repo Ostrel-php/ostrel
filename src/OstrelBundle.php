@@ -40,8 +40,8 @@ use Ostrel\Maker\MakeFilter;
 use Ostrel\Maker\MakeHandler;
 use Ostrel\OpenApi\CacheWarmer\OpenApiCacheWarmer;
 use Ostrel\OpenApi\Command\DumpOpenApiCommand;
+use Ostrel\OpenApi\Controller\OpenApiController;
 use Ostrel\OpenApi\DocumentFactory;
-use Ostrel\OpenApi\EventListener\OpenApiRouteListener;
 use Ostrel\OpenApi\OpenApiDocument;
 use Ostrel\OpenApi\OpenApiProcessorInterface;
 use Ostrel\Pagination\ArgumentResolver\PaginationValueResolver;
@@ -285,6 +285,7 @@ final class OstrelBundle extends AbstractBundle
                 abstract_arg('input DTO classes declaring routes'),
                 param('kernel.environment'),
                 $config['versioning']['prefix'],
+                $config['openapi']['enabled'] ? $config['openapi']['path'] : null,
             ])
             ->tag('routing.loader');
 
@@ -474,9 +475,11 @@ final class OstrelBundle extends AbstractBundle
             ->tag('console.command');
 
         if (null !== $config['openapi']['path']) {
-            $services->set('ostrel.openapi.route_listener', OpenApiRouteListener::class)
-                ->args([service('ostrel.openapi.document'), $config['openapi']['path'], $config['versioning']['prefix']])
-                ->tag('kernel.event_subscriber');
+            // Served by a route of the "ostrel.dto_routes" resource
+            $services->set(DtoRouteLoader::OPENAPI_CONTROLLER, OpenApiController::class)
+                ->args([service('ostrel.openapi.document')])
+                ->public()
+                ->tag('controller.service_arguments');
         }
     }
 
@@ -494,7 +497,7 @@ final class OstrelBundle extends AbstractBundle
         // Ignored when the application only uses DBAL
         $services->set('ostrel.doctrine.entity_value_resolver', EntityValueResolver::class)
             ->decorate('doctrine.orm.entity_value_resolver', null, 0, ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
-            ->args([service('.inner')]);
+            ->args([service('.inner'), service('doctrine')->nullOnInvalid()]);
     }
 
     /**

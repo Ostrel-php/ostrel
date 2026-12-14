@@ -97,10 +97,11 @@ final readonly class QueryPaginator
         // Joins may repeat the root entity: limiting the rows would not limit the items
         $paginator = new CursorPaginator($pagination->itemsPerPage, queryProducesDuplicates: [] !== $query->getDQLPart('join'));
         try {
-            $result = $paginator->paginate($query, $position);
+            // A tampered cursor fails the query: it must leave an open transaction usable
+            $result = Savepoint::run($query->getEntityManager()->getConnection(), static fn () => $paginator->paginate($query, $position));
         } catch (InvalidCursor $exception) {
             throw new InvalidPaginationException('The cursor is invalid, or was built for another sort.', $exception);
-        } catch (DriverException $exception) { // @phpstan-ignore catch.neverThrown (thrown by the query, not declared)
+        } catch (DriverException $exception) {
             // A tampered cursor holds a value the database refuses for the sorted column
             if (null === $position || !\in_array($exception->getSQLState(), self::INVALID_CURSOR_VALUES, true)) {
                 throw $exception;

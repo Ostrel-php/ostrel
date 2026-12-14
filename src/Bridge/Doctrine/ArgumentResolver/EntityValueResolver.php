@@ -11,7 +11,10 @@ declare(strict_types=1);
 namespace Ostrel\Bridge\Doctrine\ArgumentResolver;
 
 use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Ostrel\Attribute\HttpMethodRoute;
+use Ostrel\Bridge\Doctrine\Savepoint;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
@@ -32,6 +35,7 @@ final readonly class EntityValueResolver implements ValueResolverInterface
 
     public function __construct(
         private ValueResolverInterface $inner,
+        private ?ManagerRegistry $registry = null,
     ) {
     }
 
@@ -40,8 +44,12 @@ final readonly class EntityValueResolver implements ValueResolverInterface
      */
     public function resolve(Request $request, ArgumentMetadata $argument): iterable
     {
+        $class = $argument->getType();
+        $manager = null !== $class && class_exists($class) ? $this->registry?->getManagerForClass($class) : null;
+
         try {
-            return $this->inner->resolve($request, $argument);
+            // The lookup must leave an open transaction usable when it fails
+            return Savepoint::run($manager instanceof EntityManagerInterface ? $manager->getConnection() : null, fn (): array => [...$this->inner->resolve($request, $argument)]);
         } catch (DriverException $e) {
             if (!$request->attributes->has(HttpMethodRoute::STATUS_DEFAULT) || !\in_array($e->getSQLState(), self::INVALID_VALUES, true)) {
                 throw $e;

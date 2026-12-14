@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-09
+- **Amended:** 2026-12-14 (no negotiation without a value to serialize, negotiation after the firewall, after an external review)
 
 ## Context
 
@@ -43,8 +44,11 @@ The `#[ResponseStatus]` attribute planned in the architecture document is droppe
 
 - On Ostrel routes, the response format is negotiated from the `Accept` header among the enabled formats. Each format gets the quality of the most specific range matching its canonical media type (`application/json`, `application/xml` as recommended by [RFC 7303][rfc7303]); aliases such as `text/xml` only count when requested explicitly. The highest quality wins, ties go to the configuration order, and an absent header selects JSON.
 - The response carries the media type requested by the client, or the canonical one when it was matched through a wildcard.
-- When no enabled format is acceptable, the request fails with `406 Not Acceptable` before the controller runs, so that no side effect happens.
-- A format fixed by the route (`format` argument, `_format` default) takes precedence over negotiation.
+- When no enabled format is acceptable, the request fails with `406 Not Acceptable` before the controller runs, so that no side effect happens. The negotiation runs after the firewall of Symfony Security: a client without credentials gets a `401` from `access_control` first. `#[IsGranted]` is evaluated with the controller, after the negotiation.
+- A format fixed by the route (`format` argument, `_format` default) takes precedence over negotiation. It is the way to serve another format, such as a CSV export returning a `Response`.
+- A controller whose return type holds nothing to serialize, `Response`, `void`, `never` or `null`, is not negotiated: a `204` or a `Response` built by the controller does not depend on the `Accept` header. The return type is read from the code, before the controller runs.
+- The format does not take part in routing: two routes on the same path, an HTML page and an API route, cannot be told apart by `Accept`. Serving HTML and an API on the same path is out of scope.
+- Browsers send `application/xml;q=0.9` and `*/*;q=0.8`: with XML enabled, they get XML. This follows RFC 9110; an API serving JSON only sets `ostrel.view.formats: [json]`.
 - Negotiated responses carry `Vary: Accept`.
 - Enabled formats are configured under `ostrel.view.formats`. This step implements `json` and `xml` (Symfony `JsonEncoder` and `XmlEncoder`). JSON-LD (`application/ld+json`) is not supported ([ADR 0012](0012-json-ld.md)).
 - JSON is written with `JSON_UNESCAPED_SLASHES` and `JSON_UNESCAPED_UNICODE`, keeping the Symfony default `JSON_PRESERVE_ZERO_FRACTION`: responses are read by API clients and developers, never embedded in HTML, so `/numbers` and `é` stay as they are instead of `\/numbers` and `\u00e9`. This also applies to problems ([ADR 0010](0010-error-handling.md)). A `json_encode_options` given in the context of an explicit `#[Serialize]` takes precedence.
@@ -69,7 +73,7 @@ public function show(Book $book): Book
 
 Serializing a Doctrine entity on an Ostrel route always fails, in every environment, with an error explaining how to return an output DTO or use `map`.
 
-- The guard is a normalizer registered before the others. It only acts on values serialized by the Ostrel view layer (flag in the serialization context), so other uses of the serializer in the application are not affected.
+- The guard is a normalizer registered before the others. It only acts on values serialized by the Ostrel view layer (flag in the serialization context), so other uses of the serializer in the application are not affected. Its support depends on the context, so the serializer cannot cache it: it is asked for every object normalized in the application. It reads the context first, which keeps this cost low.
 - Since it runs during normalization, it applies after `map` and also catches entities nested in a DTO.
 - An entity is a class, or a parent class for Doctrine proxies, carrying the `Doctrine\ORM\Mapping\Entity` attribute. With DoctrineBundle, the Doctrine metadata are used too, and cover entities mapped in XML or PHP ([ADR 0019](0019-doctrine-bridge.md)).
 - Streamed responses (`stream: true`) bypass normalizers and are not guarded.
@@ -77,7 +81,7 @@ Serializing a Doctrine entity on an Ostrel route always fails, in every environm
 ### Integration
 
 - The Ostrel HTTP method attributes mark their routes with an `_ostrel_status` default, holding the `status` argument.
-- A `kernel.request` listener, right after the router, negotiates the format of Ostrel routes.
+- A `kernel.request` listener, after the router and the firewall, negotiates the format of Ostrel routes.
 - A `kernel.view` listener, with a priority above the Symfony controller attributes listener, builds a `Serialize` instance from the route status and the explicit attribute, adds the guard flag to the context and delegates to the Symfony `SerializeControllerResultAttributeListener`. Setting the response stops the propagation, so the Symfony listener does not serialize a second time.
 
 ## Consequences

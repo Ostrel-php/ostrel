@@ -48,6 +48,24 @@ final class EntityArgumentTest extends DoctrineTestCase
         }
     }
 
+    /**
+     * PostgreSQL aborts a transaction on an error: the lookup runs in a savepoint.
+     */
+    public function testOpenTransactionStaysUsable(): void
+    {
+        self::assertNotNull(self::$kernel);
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $response = self::$kernel->handle(Request::create('/novels/99999999999999999999', server: ['HTTP_ACCEPT' => 'application/json']));
+
+            self::assertSame(404, $response->getStatusCode());
+            self::assertSame(1, $connection->fetchOne('SELECT 1'));
+        } finally {
+            $connection->rollBack();
+        }
+    }
+
     public function testEntityMappedInXmlIsNotSerialized(): void
     {
         self::assertNotNull(self::$kernel);

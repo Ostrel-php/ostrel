@@ -30,7 +30,14 @@ ostrel:
             description: Books and authors.
 ```
 
-The path is not set by default, so that the surface of the API is not published by accident. No route has to be imported, and Ostrel applies no access control to it. The document is served in JSON.
+The path is not set by default, so that the surface of the API is not published by accident. The document is served in JSON, by a route of the `ostrel.dto_routes` resource that every Ostrel application imports. Symfony Security applies to it like to any route: protect it with `access_control`.
+
+```yaml
+# config/packages/security.yaml
+security:
+    access_control:
+        - { path: ^/openapi\.json$, roles: ROLE_ADMIN }
+```
 
 No documentation interface is bundled: any OpenAPI viewer can read the document.
 
@@ -123,8 +130,11 @@ public function show(int $id): BookView
 | `tags` | Tags grouping the operation | The short name of the controller or DTO |
 | `deprecated` | Whether the operation is deprecated | The `@deprecated` tag of the PHPDoc |
 | `problems` | Exceptions the operation may answer with | None |
+| `hidden` | Whether the operation is left out of the document, such as an internal or administration route | `false` |
 
 The status of a declared exception comes from `framework.exceptions`, then from its `#[Problem]`, then from the exception itself when it is an HTTP exception built without arguments, such as `NotFoundHttpException`; `500` when it is not an HTTP exception. The Symfony exceptions built with arguments, `UnauthorizedHttpException` and `MethodNotAllowedHttpException`, are known too. Another HTTP exception that receives its status in its constructor stops the build of the document: declare its status with `#[Problem(status: ...)]`.
+
+The document describes one operation per path and method. Two routes sharing both, which differ by their host or their condition only, stop the build of the document: leave one out with `#[ApiDoc(hidden: true)]`.
 
 ## Processors
 

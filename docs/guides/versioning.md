@@ -113,7 +113,7 @@ Link: <https://example.com/migrate-to-v2>; rel="deprecation"
 - `Sunset` ([RFC 8594][rfc8594]) gives the date after which the version may stop answering. It is optional, like `link`.
 - The operations of the version are marked `deprecated` in its OpenAPI document.
 
-Quote the versions in YAML: unquoted, `2.1` would be read as a number. The dates are checked when the configuration is loaded.
+Quote the versions in YAML: unquoted, `2.1` would be read as a number. The dates are fixed, as `YYYY-MM-DD` or RFC 3339 (`2026-12-01T00:00:00+00:00`), and checked when the configuration is loaded: a relative date such as `now` is refused.
 
 The design is described in [ADR 0023](../adr/0023-api-versioning.md).
 

@@ -14,6 +14,7 @@ use Ostrel\Attribute\HttpMethodRoute;
 use Ostrel\View\Exception\NotAcceptableFormatException;
 use Ostrel\View\FormatNegotiator;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -43,8 +44,8 @@ final readonly class FormatNegotiationListener implements EventSubscriberInterfa
     public static function getSubscribedEvents(): array
     {
         return [
-            // RouterListener runs at 32
-            KernelEvents::REQUEST => ['onKernelRequest', 31],
+            // After the router (32) and the firewall (8): a client without credentials gets a 401, not a 406
+            KernelEvents::REQUEST => ['onKernelRequest', 7],
             KernelEvents::RESPONSE => 'onKernelResponse',
         ];
     }
@@ -53,8 +54,8 @@ final readonly class FormatNegotiationListener implements EventSubscriberInterfa
     {
         $request = $event->getRequest();
 
-        // Not an Ostrel route, or a format fixed by the route
-        if (!$request->attributes->has(HttpMethodRoute::STATUS_DEFAULT) || $request->attributes->has('_format')) {
+        // Not an Ostrel route, a format fixed by the route, or a controller returning nothing to serialize
+        if (!$request->attributes->has(HttpMethodRoute::STATUS_DEFAULT) || $request->attributes->has('_format') || self::returnsNoValue($request->attributes->get('_controller'))) {
             return;
         }
 
@@ -68,6 +69,35 @@ final readonly class FormatNegotiationListener implements EventSubscriberInterfa
         [$format, $mediaType] = $negotiated;
         $request->setRequestFormat($format);
         $request->attributes->set(self::MEDIA_TYPE_ATTRIBUTE, $mediaType);
+    }
+
+    /**
+     * Whether the controller declares a return type with nothing to serialize: a Response, void, never or null.
+     */
+    private static function returnsNoValue(mixed $controller): bool
+    {
+        if (!\is_string($controller)) {
+            return false;
+        }
+        [$class, $method] = str_contains($controller, '::') ? explode('::', $controller, 2) : [$controller, '__invoke'];
+        if (!method_exists($class, $method)) {
+            return false;
+        }
+
+        $type = new \ReflectionMethod($class, $method)->getReturnType();
+        $types = match (true) {
+            $type instanceof \ReflectionNamedType => $type->allowsNull() && 'null' !== $type->getName() && 'mixed' !== $type->getName() ? [$type->getName(), 'null'] : [$type->getName()],
+            $type instanceof \ReflectionUnionType => array_map(static fn (\ReflectionType $type): string => $type instanceof \ReflectionNamedType ? $type->getName() : 'mixed', $type->getTypes()),
+            default => ['mixed'],
+        };
+
+        foreach ($types as $name) {
+            if (!\in_array($name, ['void', 'never', 'null'], true) && !is_a($name, Response::class, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function onKernelResponse(ResponseEvent $event): void

@@ -32,8 +32,8 @@ final readonly class UnsortableRouteListener implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            // RouterListener runs at 32
-            KernelEvents::REQUEST => ['onKernelRequest', 30],
+            // After the firewall (8), like the format negotiation (7)
+            KernelEvents::REQUEST => ['onKernelRequest', 6],
         ];
     }
 

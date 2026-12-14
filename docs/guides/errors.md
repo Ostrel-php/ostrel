@@ -134,6 +134,8 @@ ostrel:
         paths: ['^/api/']
 ```
 
+The expressions are not anchored: `/api` also matches `/docs/api-guide`. Start them with `^`.
+
 The path is used rather than the route, since a request matching no route has no route. The other requests keep the Symfony error pages.
 
 `ostrel.errors.enabled: false` turns problems off entirely. See [Configuration](../configuration.md).
